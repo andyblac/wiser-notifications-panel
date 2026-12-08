@@ -1388,5 +1388,5 @@
   if (!customElements.get("wiser-notifications-panel")) {
     customElements.define("wiser-notifications-panel", WiserNotificationsPanel);
   }
-  console.info(`%c WISER-NOTIFICATIONS-PANEL %c ${VERSION} `, "color:#fff;background:#43a047;font-weight:700", "color:#43a047;background:#fff");
+  console.info(`%c WISER-NOTIFICATIONS-PANEL %c ${VERSION} `, "color:#000;background:#3dcd58;font-weight:bold;padding:2px 6px;border-radius:4px 0 0 4px;", "color:#3dcd58;background:#000;font-weight:bold;padding:2px 6px;border-radius:0 4px 4px 0;");
 })();
