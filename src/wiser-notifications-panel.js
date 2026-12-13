@@ -10,6 +10,32 @@
     "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;",
   })[character]);
 
+
+  // Keep the original diagnostic in English; HA supplies user-language UI text.
+  const errorMessage = async (hass, error, service, fallback = "") => {
+    console.error("Wiser request failed", service, error);
+    if (error?.translation_domain && error?.translation_key) {
+      try {
+        const loaded = await hass?.loadBackendTranslation?.("exceptions", [error.translation_domain]);
+        const key = `component.${error.translation_domain}.exceptions.${error.translation_key}.message`;
+        const value = (typeof loaded === "function" ? loaded : hass?.localize)?.(key, error.translation_placeholders || {});
+        if (value && value !== key) return value;
+      } catch (_error) { /* Retain the server diagnostic if translations cannot load. */ }
+    }
+    const key = "ui.notification_toast.action_failed";
+    const value = hass?.localize?.(key, {service});
+    return fallback || error?.message || (value && value !== key ? value : String(error));
+  };
+
+
+  const callWiserWS = async (hass, message) => {
+    try { return await hass.callWS(message); }
+    catch (error) {
+      const translated = await errorMessage(hass, error, message.type);
+      throw Object.assign(new Error(translated), error, {message: translated, cause: error});
+    }
+  };
+
   function languageFor(hass) {
     const language = (
       hass?.locale?.language
@@ -313,13 +339,13 @@
       }
       try {
         if (!this._hubs.length) {
-          const hubs = await this._hass.callWS({type:"wiser/hubs"});
+          const hubs = await callWiserWS(this._hass, {type:"wiser/hubs"});
           if (this._loadRequest !== request) return;
           this._hubs = hubs;
         }
         if (!this._hubs.includes(this._hub)) this._setHub(this._hubs[0] || "");
         if (!this._hub) throw new Error("No Wiser hub is available");
-        const notifications = await this._hass.callWS({
+        const notifications = await callWiserWS(this._hass, {
           type:"wiser/notifications",
           hub:this._hub,
         });
@@ -377,7 +403,7 @@
 
       const write = async () => {
         try {
-          const result = await hass.callWS({...message, hub});
+          const result = await callWiserWS(hass, {...message, hub});
           if (busy === this._busy) {
             // Older loads may contain a snapshot taken before the write.
             this._loadRequest = null;
@@ -650,7 +676,7 @@
         );
         settings.item_order = Object.fromEntries(Object.entries(this._settingsDraft.item_order)
           .map(([category, order]) => [category, [...new Set(order.map(String))]]));
-        await this._hass.callWS({
+        await callWiserWS(this._hass, {
           type:"wiser/panel/configure",
           panel_id:this._config.panel_id,
           configs:{[this._hub]:settings},
