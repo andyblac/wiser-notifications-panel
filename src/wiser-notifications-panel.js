@@ -655,7 +655,7 @@
     _itemName(category, item) {
       if (item.name) return item.name;
       if (category === "equipment") return `${item.device_type || "Equipment"} ${item.equipment_id}`;
-      if (category === "automations") return `Automation ${item.automation_id}`;
+      if (category === "automations") return this._automationName(item);
       return `${item.device_type || item.sensor_type || "Device"} ${item.device_id}`;
     }
 

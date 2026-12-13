@@ -1381,3 +1381,25 @@ test('native switch state loading retries failures and ignores an older language
   assert.equal(panel._automationState('On'),'On');
   assert.equal(panel._automationState(null),'');
 });
+
+test('automation ordering labels reuse the native name helper in every language',()=>{
+  const {Panel,translations}=setup();
+  for(const language of Object.keys(translations)){
+    const panel=new Panel();
+    panel._hass={locale:{language},localize:key=>{
+      assert.equal(key,'ui.panel.config.blueprint.overview.types.automation');
+      return `${language}: native automation`;
+    }};
+    const items=[{automation_id:0,name:null},{automation_id:1234,name:'User Automation <1234>'}];
+    panel._notifications.automations=items;
+    panel._settingsDraft={item_order:{automations:['1234','0']}};
+    const original=JSON.stringify(items);
+    assert.equal(panel._itemName('automations',items[0]),panel._automationName(items[0]));
+    const markup=panel._settingsOrderMarkup('automations');
+    assert.ok(markup.includes(`<span>${language}: native automation 0</span>`));
+    assert.ok(markup.includes('<span>User Automation &lt;1234&gt;</span>'));
+    assert.ok(markup.indexOf('data-item-id="1234"')<markup.indexOf('data-item-id="0"'));
+    assert.equal(JSON.stringify(items),original);
+    assert.deepEqual(Array.from(panel._settingsDraft.item_order.automations),['1234','0']);
+  }
+});
