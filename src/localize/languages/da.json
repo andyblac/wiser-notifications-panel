@@ -42,6 +42,5 @@
   "notification.under_description": "Giv besked, når effekten forbliver på eller under grænsen i den valgte periode.",
   "notification.over_description": "Giv besked, når effekten forbliver på eller over grænsen i den valgte periode.",
   "notification.not_configured": "Ikke konfigureret",
-  "notification.limit": "Effektgrænse",
-  "notification.period": "Periode"
+  "notification.limit": "Effektgrænse"
 }

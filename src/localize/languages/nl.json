@@ -42,6 +42,5 @@
   "notification.under_description": "Meld wanneer het vermogen gedurende de geselecteerde periode op of onder de limiet blijft.",
   "notification.over_description": "Meld wanneer het vermogen gedurende de geselecteerde periode op of boven de limiet blijft.",
   "notification.not_configured": "Niet geconfigureerd",
-  "notification.limit": "Vermogenslimiet",
-  "notification.period": "Periode"
+  "notification.limit": "Vermogenslimiet"
 }

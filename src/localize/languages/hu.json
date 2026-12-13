@@ -42,6 +42,5 @@
   "notification.under_description": "Értesítés, ha a teljesítmény a kiválasztott időszakban a határértéken vagy az alatt marad.",
   "notification.over_description": "Értesítés, ha a teljesítmény a kiválasztott időszakban a határértéken vagy afelett marad.",
   "notification.not_configured": "Nincs beállítva",
-  "notification.limit": "Teljesítményhatár",
-  "notification.period": "Időtartam"
+  "notification.limit": "Teljesítményhatár"
 }

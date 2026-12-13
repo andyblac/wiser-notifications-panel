@@ -8,6 +8,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 // Simulated HA resources for UI assertions; production catalogues do not own these labels.
 const nativeEnglish = (key, values = {}) => ({
   'ui.notification_drawer.title':'Notifications',
+  'ui.panel.lovelace.editor.card.statistic.period':'Period',
   'ui.panel.config.automation.caption':'Automations',
   'ui.common.refresh':'Refresh','ui.panel.app.retry':'Retry',
   'ui.panel.config.devices.entities.sensor':'Sensors',
@@ -1526,7 +1527,7 @@ test('native configuration labels load once per language and retry configuration
   const calls=[];let ready=false,fail=true;
   panel._hass={locale:{language:'fr'},connection:{},localize:key=>ready?`native:${key}`:'',
     loadFragmentTranslation:async fragment=>{
-      calls.push(['fragment',fragment]);assert.equal(fragment,'config');
+      calls.push(['fragment',fragment]);assert.ok(['config','lovelace'].includes(fragment));
       if(fail){fail=false;throw new Error('English translation loading diagnostic');}
       ready=true;
     },loadBackendTranslation:async(category,integrations)=>{
@@ -1538,7 +1539,7 @@ test('native configuration labels load once per language and retry configuration
   await panel._ensureStateTranslations();
   assert.equal(panel._t('category.sensors'),'native:ui.panel.config.devices.entities.sensor');
   await panel._ensureStateTranslations();
-  assert.deepEqual(calls,[['fragment','config'],['fragment','config'],['backend','entity_component','switch']]);
+  assert.deepEqual(calls,[['fragment','config'],['fragment','config'],['fragment','lovelace'],['backend','entity_component','switch']]);
 });
 
 test('power and minute suffixes use technical/native units without maintained translations in every language',()=>{
@@ -1583,7 +1584,7 @@ test('native sidebar labels are available before and after configuration loading
     assert.ok(panel.shadowRoot.innerHTML.includes(`aria-label="${language}: native sidebar"`));
     await panel._ensureStateTranslations();panel._render();
     assert.ok(panel.shadowRoot.innerHTML.includes(`aria-label="${language}: native sidebar"`));
-    assert.deepEqual(calls,[['fragment','config'],['entity_component','switch']]);
+    assert.deepEqual(calls,[['fragment','config'],['fragment','lovelace'],['entity_component','switch']]);
   }
 });
 
@@ -1595,25 +1596,28 @@ test('cold configuration labels retain returned UI and switch translations in ev
     const ui=(key,values)=>({
       'ui.panel.config.devices.entities.sensor':`${language}: sensors`,
       'ui.panel.config.automation.caption':`${language}: automations`,
+      'ui.panel.lovelace.editor.card.statistic.period':`${language}: period`,
       'ui.panel.config.automation.editor.actions.type.delay.description.full':`${language}: delay ${values?.duration}`,
     })[key];
     const states=key=>key==='component.switch.entity_component._.state.on'?`${language}: on`:undefined;
     panel._hass={connection:{},locale:{language},localize:()=>'',
-      loadFragmentTranslation:async()=>{loads++;return ui;},
+      loadFragmentTranslation:async fragment=>{loads++;return (key,values)=>key.startsWith(`ui.panel.${fragment}.`)?ui(key,values):undefined;},
       loadBackendTranslation:async()=>{loads++;return states;},
     };
     assert.equal(panel._t('category.sensors'),'');
     await panel._ensureStateTranslations();
     assert.equal(panel._t('category.sensors'),`${language}: sensors`);
     assert.equal(panel._t('category.automations'),`${language}: automations`);
+    assert.equal(Object.hasOwn(translations[language],'notification.period'),false);
+    assert.equal(panel._t('notification.period'),`${language}: period`);
     assert.equal(panel._t('automation.wait',{duration:'15 min'}),`${language}: delay 15 min`);
     assert.equal(panel._automationState('On'),`${language}: on`);
     panel._hass={...panel._hass,states:{}};
-    await panel._ensureStateTranslations();assert.equal(loads,2);
+    await panel._ensureStateTranslations();assert.equal(loads,3);
     assert.equal(panel._t('category.sensors'),`${language}: sensors`);
     panel._hass={...panel._hass,connection:{}};
     assert.equal(panel._t('category.sensors'),'');
-    await panel._ensureStateTranslations();assert.equal(loads,4);
+    await panel._ensureStateTranslations();assert.equal(loads,6);
     assert.equal(panel._t('category.sensors'),`${language}: sensors`);
   }
 });
@@ -1621,7 +1625,7 @@ test('cold configuration labels retain returned UI and switch translations in ev
 test('a stale configuration callback cannot overwrite a newer connection at the same language',async()=>{
   const {Panel}=setup();const panel=new Panel();panel._renderSoon=()=>{};
   let finish;
-  panel._hass={connection:{},locale:{language:'fr'},localize:()=>'',loadFragmentTranslation:()=>new Promise(resolve=>{finish=resolve;})};
+  panel._hass={connection:{},locale:{language:'fr'},localize:()=>'',loadFragmentTranslation:fragment=>fragment==='config'?new Promise(resolve=>{finish=resolve;}):Promise.resolve(()=> 'FR stale connection')};
   const old=panel._ensureStateTranslations();await Promise.resolve();
   panel._hass={connection:{},locale:{language:'fr'},localize:()=>'',loadFragmentTranslation:async()=>()=> 'FR new connection'};
   await panel._ensureStateTranslations();

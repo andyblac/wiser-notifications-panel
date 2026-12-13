@@ -42,6 +42,5 @@
   "notification.under_description": "Notifier lorsque la puissance reste inférieure ou égale à la limite pendant la durée sélectionnée.",
   "notification.over_description": "Notifier lorsque la puissance reste supérieure ou égale à la limite pendant la durée sélectionnée.",
   "notification.not_configured": "Non configurée",
-  "notification.limit": "Limite de puissance",
-  "notification.period": "Durée"
+  "notification.limit": "Limite de puissance"
 }

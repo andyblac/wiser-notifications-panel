@@ -42,6 +42,5 @@
   "notification.under_description": "Notify when power remains at or below the limit for the selected period.",
   "notification.over_description": "Notify when power remains at or above the limit for the selected period.",
   "notification.not_configured": "Not configured",
-  "notification.limit": "Power limit",
-  "notification.period": "Period"
+  "notification.limit": "Power limit"
 }

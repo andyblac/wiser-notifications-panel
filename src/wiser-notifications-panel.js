@@ -79,6 +79,7 @@
 
   // Shared controls and automation wording are owned by Home Assistant.
   const NATIVE_KEYS = {
+    "notification.period":"ui.panel.lovelace.editor.card.statistic.period",
     "panel.menu":"ui.sidebar.sidebar_toggle",
     "panel.title":"ui.notification_drawer.title",
     "panel.automations_title":"ui.panel.config.automation.caption",
@@ -243,8 +244,9 @@
       this._stateTranslationPromise = Promise.resolve()
         .then(async () => {
           const ui = await hass.loadFragmentTranslation?.("config");
+          const lovelace = await hass.loadFragmentTranslation?.("lovelace");
           const states = await hass.loadBackendTranslation?.("entity_component", ["switch"]);
-          return [ui, states];
+          return [ui, lovelace, states];
         })
         .then(results => {
           if (this._stateTranslationRequest !== request) return;

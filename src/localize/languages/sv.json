@@ -42,6 +42,5 @@
   "notification.under_description": "Avisera när effekten ligger på eller under gränsen under den valda perioden.",
   "notification.over_description": "Avisera när effekten ligger på eller över gränsen under den valda perioden.",
   "notification.not_configured": "Inte konfigurerad",
-  "notification.limit": "Effektgräns",
-  "notification.period": "Period"
+  "notification.limit": "Effektgräns"
 }
