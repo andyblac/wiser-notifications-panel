@@ -3,7 +3,6 @@
   "panel.automations_subtitle": "Automations stored on your Wiser hub",
   "panel.hubs": "Wiser hubs",
   "panel.loading": "Loading Wiser notifications…",
-  "panel.menu": "Toggle sidebar",
   "panel.empty": "This hub reported no supported native notification types.",
   "panel.read_only": "Administrator access is required to change notifications.",
   "panel.load_error": "Unable to load notifications: {error}",

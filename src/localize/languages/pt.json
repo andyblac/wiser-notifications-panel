@@ -3,7 +3,6 @@
   "panel.automations_subtitle": "Automações guardadas no hub Wiser",
   "panel.hubs": "Hubs Wiser",
   "panel.loading": "A carregar notificações Wiser…",
-  "panel.menu": "Mostrar ou ocultar a barra lateral",
   "panel.empty": "Este hub não comunicou nenhum tipo de notificação nativa compatível.",
   "panel.read_only": "É necessário acesso de administrador para alterar as notificações.",
   "panel.load_error": "Não foi possível carregar as notificações: {error}",

@@ -3,7 +3,6 @@
   "panel.automations_subtitle": "Automatiseringer gemt på din Wiser-hub",
   "panel.hubs": "Wiser-hubs",
   "panel.loading": "Indlæser Wiser-notifikationer…",
-  "panel.menu": "Vis eller skjul sidepanelet",
   "panel.empty": "Denne hub rapporterede ingen understøttede indbyggede notifikationstyper.",
   "panel.read_only": "Administratoradgang er påkrævet for at ændre notifikationer.",
   "panel.load_error": "Notifikationerne kunne ikke indlæses: {error}",

@@ -3,7 +3,6 @@
   "panel.automations_subtitle": "Automatiseringer lagret på Wiser-huben",
   "panel.hubs": "Wiser-huber",
   "panel.loading": "Laster inn Wiser-varsler…",
-  "panel.menu": "Vis eller skjul sidepanelet",
   "panel.empty": "Denne huben rapporterte ingen støttede innebygde varseltyper.",
   "panel.read_only": "Administratortilgang kreves for å endre varsler.",
   "panel.load_error": "Kunne ikke laste inn varsler: {error}",

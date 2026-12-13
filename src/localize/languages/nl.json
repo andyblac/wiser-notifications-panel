@@ -3,7 +3,6 @@
   "panel.automations_subtitle": "Automatiseringen opgeslagen op je Wiser-hub",
   "panel.hubs": "Wiser-hubs",
   "panel.loading": "Wiser-meldingen laden…",
-  "panel.menu": "Zijbalk tonen of verbergen",
   "panel.empty": "Deze hub heeft geen ondersteunde ingebouwde meldingstypen gemeld.",
   "panel.read_only": "Beheerderstoegang is vereist om meldingen te wijzigen.",
   "panel.load_error": "Kan meldingen niet laden: {error}",

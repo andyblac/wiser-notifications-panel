@@ -3,7 +3,6 @@
   "panel.automations_subtitle": "Auf Ihrem Wiser Hub gespeicherte Automatisierungen",
   "panel.hubs": "Wiser Hubs",
   "panel.loading": "Wiser-Benachrichtigungen werden geladen…",
-  "panel.menu": "Seitenleiste umschalten",
   "panel.empty": "Dieser Hub hat keine unterstützten nativen Benachrichtigungstypen gemeldet.",
   "panel.read_only": "Zum Ändern von Benachrichtigungen ist Administratorzugriff erforderlich.",
   "panel.load_error": "Benachrichtigungen konnten nicht geladen werden: {error}",

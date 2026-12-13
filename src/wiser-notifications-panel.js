@@ -55,6 +55,7 @@
 
   // Shared controls and automation wording are owned by Home Assistant.
   const NATIVE_KEYS = {
+    "panel.menu":"ui.sidebar.sidebar_toggle",
     "panel.title":"ui.notification_drawer.title",
     "panel.automations_title":"ui.panel.config.automation.caption",
     "panel.refresh":"ui.common.refresh",

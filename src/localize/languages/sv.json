@@ -3,7 +3,6 @@
   "panel.automations_subtitle": "Automatiseringar lagrade på din Wiser-hubb",
   "panel.hubs": "Wiser-hubbar",
   "panel.loading": "Läser in Wiser-aviseringar…",
-  "panel.menu": "Visa eller dölj sidofältet",
   "panel.empty": "Den här hubben rapporterade inga inbyggda aviseringstyper som stöds.",
   "panel.read_only": "Administratörsåtkomst krävs för att ändra aviseringar.",
   "panel.load_error": "Det gick inte att läsa in aviseringar: {error}",

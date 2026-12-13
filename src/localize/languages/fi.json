@@ -3,7 +3,6 @@
   "panel.automations_subtitle": "Wiser-keskittimeen tallennetut automaatiot",
   "panel.hubs": "Wiser-keskittimet",
   "panel.loading": "Ladataan Wiser-ilmoituksia…",
-  "panel.menu": "Näytä tai piilota sivupalkki",
   "panel.empty": "Tämä keskitin ei ilmoittanut tuettuja sisäisiä ilmoitustyyppejä.",
   "panel.read_only": "Ilmoitusten muuttaminen edellyttää järjestelmänvalvojan oikeuksia.",
   "panel.load_error": "Ilmoituksia ei voitu ladata: {error}",

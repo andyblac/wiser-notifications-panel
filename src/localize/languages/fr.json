@@ -3,7 +3,6 @@
   "panel.automations_subtitle": "Automatisations enregistrées sur votre hub Wiser",
   "panel.hubs": "Hubs Wiser",
   "panel.loading": "Chargement des notifications Wiser…",
-  "panel.menu": "Afficher ou masquer la barre latérale",
   "panel.empty": "Ce hub n’a signalé aucun type de notification native pris en charge.",
   "panel.read_only": "Un accès administrateur est requis pour modifier les notifications.",
   "panel.load_error": "Impossible de charger les notifications : {error}",

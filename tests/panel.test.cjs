@@ -1566,3 +1566,23 @@ test('power and minute suffixes use technical/native units without maintained tr
     assert.equal(panel._drafts.get('1:over').limit,250);
   }
 });
+
+test('native sidebar labels are available before and after configuration loading in every language',async()=>{
+  const {Panel,translations}=setup();
+  for(const [language,catalogue] of Object.entries(translations)){
+    assert.ok(!Object.hasOwn(catalogue,'panel.menu'));
+    const panel=new Panel();panel._renderSoon=()=>{};
+    const calls=[];
+    const native=(key,values)=>key==='ui.sidebar.sidebar_toggle'?`${language}: native sidebar`:nativeEnglish(key,values);
+    panel._hass={locale:{language},connection:{},localize:native,
+      loadFragmentTranslation:async fragment=>{calls.push(['fragment',fragment]);},
+      loadBackendTranslation:async(category,domains)=>{calls.push([category,...domains]);return native;},
+    };
+    assert.equal(panel._t('panel.menu'),`${language}: native sidebar`);
+    panel._render();
+    assert.ok(panel.shadowRoot.innerHTML.includes(`aria-label="${language}: native sidebar"`));
+    await panel._ensureStateTranslations();panel._render();
+    assert.ok(panel.shadowRoot.innerHTML.includes(`aria-label="${language}: native sidebar"`));
+    assert.deepEqual(calls,[['fragment','config'],['entity_component','switch']]);
+  }
+});

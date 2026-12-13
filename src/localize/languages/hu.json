@@ -3,7 +3,6 @@
   "panel.automations_subtitle": "A Wiser központon tárolt automatizálások",
   "panel.hubs": "Wiser központok",
   "panel.loading": "Wiser értesítések betöltése…",
-  "panel.menu": "Oldalsáv váltása",
   "panel.empty": "Ez a központ nem jelentett támogatott natív értesítéstípust.",
   "panel.read_only": "Az értesítések módosításához rendszergazdai hozzáférés szükséges.",
   "panel.load_error": "Az értesítések nem tölthetők be: {error}",
