@@ -44,8 +44,5 @@
   "notification.over_description": "Benachrichtigen, wenn die Leistung für den gewählten Zeitraum am oder über dem Grenzwert bleibt.",
   "notification.not_configured": "Nicht konfiguriert",
   "notification.limit": "Leistungsgrenze",
-  "notification.period": "Zeitraum",
-  "notification.watts": "W",
-  "notification.minutes": "Minuten"
+  "notification.period": "Zeitraum"
 }
-

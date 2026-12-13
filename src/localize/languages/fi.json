@@ -44,7 +44,5 @@
   "notification.over_description": "Ilmoita, kun teho pysyy valitun ajan raja-arvossa tai sen yläpuolella.",
   "notification.not_configured": "Ei määritetty",
   "notification.limit": "Tehoraja",
-  "notification.period": "Ajanjakso",
-  "notification.watts": "W",
-  "notification.minutes": "minuuttia"
+  "notification.period": "Ajanjakso"
 }

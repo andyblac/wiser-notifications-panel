@@ -44,7 +44,5 @@
   "notification.over_description": "Giv besked, når effekten forbliver på eller over grænsen i den valgte periode.",
   "notification.not_configured": "Ikke konfigureret",
   "notification.limit": "Effektgrænse",
-  "notification.period": "Periode",
-  "notification.watts": "W",
-  "notification.minutes": "minutter"
+  "notification.period": "Periode"
 }

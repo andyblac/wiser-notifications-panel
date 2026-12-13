@@ -491,6 +491,10 @@
       const draft = this._drafts.get(key);
       if (!draft) return;
       draft[input.dataset.field] = Number(input.value);
+      if (input.dataset.field === "period_mins") {
+        const unit = section.querySelector?.('[data-unit="minute"]');
+        if (unit) unit.textContent = this._minuteUnit(draft.period_mins);
+      }
       const save = section.querySelector?.('[data-action="save"]');
       const unchanged = draft.configured && !this._isDirty(key);
       save?.toggleAttribute?.("disabled", unchanged);
@@ -894,6 +898,13 @@
       return `<button type="button" class="status status-toggle${enabled ? " configured" : ""}" data-action="toggle-enabled" data-field="${field}" aria-pressed="${enabled}"${disabled ? " disabled" : ""}>${esc(this._t(enabled ? "notification.enabled" : "notification.disabled"))}</button>`;
     }
 
+    _minuteUnit(value) {
+      const language = (this._hass?.locale?.language || this._hass?.language || 'en-US').replace(/_/g, '-');
+      const minutes = Number.isFinite(Number(value)) ? Number(value) : 0;
+      return new Intl.NumberFormat(language, {style:'unit',unit:'minute',unitDisplay:'long'})
+        .formatToParts(minutes).find(part => part.type === 'unit')?.value || '';
+    }
+
     _notification(equipment, type, admin) {
       const key = this._key(equipment.equipment_id, type);
       const draft = this._drafts.get(key) || notificationDraft(null, type);
@@ -921,10 +932,10 @@
         <div class="fields">
           <label><span>${esc(this._t("notification.limit"))}</span>
             <span class="number-field"><input data-field="limit" type="number" min="0" step="1" required value="${draft.limit}"${controlsDisabled}>
-              <span>${esc(this._t("notification.watts"))}</span></span></label>
+              <span>W</span></span></label>
           <label><span>${esc(this._t("notification.period"))}</span>
             <span class="number-field"><input data-field="period_mins" type="number" min="0" step="1" required value="${draft.period_mins}"${controlsDisabled}>
-              <span>${esc(this._t("notification.minutes"))}</span></span></label>
+              <span data-unit="minute">${esc(this._minuteUnit(draft.period_mins))}</span></span></label>
         </div>
         ${admin ? `<div class="notification-footer"${saveHidden}>
           <div class="actions">

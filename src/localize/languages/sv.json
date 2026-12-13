@@ -44,7 +44,5 @@
   "notification.over_description": "Avisera när effekten ligger på eller över gränsen under den valda perioden.",
   "notification.not_configured": "Inte konfigurerad",
   "notification.limit": "Effektgräns",
-  "notification.period": "Period",
-  "notification.watts": "W",
-  "notification.minutes": "minuter"
+  "notification.period": "Period"
 }

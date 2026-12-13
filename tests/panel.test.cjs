@@ -1540,3 +1540,29 @@ test('native configuration labels load once per language and retry configuration
   await panel._ensureStateTranslations();
   assert.deepEqual(calls,[['fragment','config'],['fragment','config'],['backend','entity_component','switch']]);
 });
+
+test('power and minute suffixes use technical/native units without maintained translations in every language',()=>{
+  const {Panel,translations}=setup();
+  for(const [language,catalogue] of Object.entries(translations)){
+    assert.ok(!Object.hasOwn(catalogue,'notification.watts'));
+    assert.ok(!Object.hasOwn(catalogue,'notification.minutes'));
+    const panel=new Panel();panel._hass={locale:{language},localize:nativeEnglish};
+    const expected=value=>new Intl.NumberFormat(language,{style:'unit',unit:'minute',unitDisplay:'long'})
+      .formatToParts(value).find(part=>part.type==='unit').value;
+    for(const minutes of [0,1,2,5,1000]){
+      panel._drafts.set('1:over',{configured:false,period_mins:minutes,limit:250,enabled:true});
+      const markup=panel._notification({equipment_id:1,notifications:{}},'over',false);
+      assert.ok(markup.includes('<span>W</span>'));
+      assert.ok(markup.includes(`<span data-unit="minute">${expected(minutes)}</span>`));
+      assert.ok(markup.includes(`value="${minutes}"`));
+      assert.equal(panel._drafts.get('1:over').period_mins,minutes);
+    }
+    const unit={textContent:''};
+    const section={dataset:{equipmentId:'1',notification:'over'},querySelector:selector=>selector==='[data-unit="minute"]'?unit:undefined};
+    const input={dataset:{field:'period_mins'},value:'1',closest:()=>section};
+    panel._input({target:{closest:()=>input}});
+    assert.equal(unit.textContent,expected(1));
+    assert.equal(panel._drafts.get('1:over').period_mins,1);
+    assert.equal(panel._drafts.get('1:over').limit,250);
+  }
+});

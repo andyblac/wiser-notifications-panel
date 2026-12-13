@@ -44,7 +44,5 @@
   "notification.over_description": "Notificar cuando la potencia permanezca en el límite o por encima durante el periodo seleccionado.",
   "notification.not_configured": "Sin configurar",
   "notification.limit": "Límite de potencia",
-  "notification.period": "Periodo",
-  "notification.watts": "W",
-  "notification.minutes": "minutos"
+  "notification.period": "Periodo"
 }

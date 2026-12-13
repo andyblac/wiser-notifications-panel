@@ -44,7 +44,5 @@
   "notification.over_description": "Meld wanneer het vermogen gedurende de geselecteerde periode op of boven de limiet blijft.",
   "notification.not_configured": "Niet geconfigureerd",
   "notification.limit": "Vermogenslimiet",
-  "notification.period": "Periode",
-  "notification.watts": "W",
-  "notification.minutes": "minuten"
+  "notification.period": "Periode"
 }
