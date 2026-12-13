@@ -36,6 +36,30 @@
     }
   };
 
+  const nativeTranslations = new WeakMap();
+  const translationLanguage = hass => hass?.locale?.language || hass?.language || "en-US";
+  const translationContext = hass => hass?.connection || hass;
+
+  function rememberTranslations(hass, results) {
+    const context = translationContext(hass);
+    let languages = nativeTranslations.get(context);
+    if (!languages) nativeTranslations.set(context, languages = new Map());
+    languages.set(translationLanguage(hass), results.filter(value => typeof value === "function"));
+  }
+
+  function nativeText(hass, key, ...args) {
+    const direct = hass?.localize?.(key, ...args);
+    if (direct && direct !== key) return direct;
+    if (!hass) return undefined;
+    // Keep returned localizers until HA publishes its refreshed context.
+    const loaded = nativeTranslations.get(translationContext(hass))?.get(translationLanguage(hass)) || [];
+    for (const localize of loaded) {
+      const value = localize(key, ...args);
+      if (value && value !== key) return value;
+    }
+    return undefined;
+  }
+
   function languageFor(hass) {
     const language = (
       hass?.locale?.language
@@ -76,7 +100,7 @@
   function localize(key, hass, values = {}) {
     const language = languageFor(hass);
     const nativeKey = NATIVE_KEYS[key];
-    const native = nativeKey ? hass?.localize?.(nativeKey, values) : undefined;
+    const native = nativeKey ? nativeText(hass, nativeKey, values) : undefined;
     const translated = nativeKey
       ? native && native !== nativeKey ? native : ""
       : TRANSLATIONS[language]?.[key] || TRANSLATIONS["en-US"]?.[key] || key;
@@ -205,28 +229,30 @@
 
     _ensureStateTranslations() {
       const hass = this._hass;
-      if (!hass?.loadBackendTranslation) return;
-      const language = hass.locale?.language || hass.language;
+      if (!hass || (!hass.loadFragmentTranslation && !hass.loadBackendTranslation)) return;
+      const language = translationLanguage(hass);
+      const context = translationContext(hass);
       if (this._stateTranslationLanguage === language
-        && this._stateTranslationConnection === hass.connection
+        && this._stateTranslationConnection === context
         && this._stateTranslationPromise) return this._stateTranslationPromise;
       this._stateTranslationLanguage = language;
-      this._stateTranslationConnection = hass.connection;
-      this._stateLocalize = undefined;
+      this._stateTranslationConnection = context;
       const request = {};
       this._stateTranslationRequest = request;
       // Standalone panels load configuration labels as well as native switch states.
       this._stateTranslationPromise = Promise.resolve()
         .then(async () => {
-          await hass.loadFragmentTranslation?.("config");
-          return hass.loadBackendTranslation("entity_component", ["switch"]);
+          const ui = await hass.loadFragmentTranslation?.("config");
+          const states = await hass.loadBackendTranslation?.("entity_component", ["switch"]);
+          return [ui, states];
         })
-        .then(localize => {
+        .then(results => {
           if (this._stateTranslationRequest !== request) return;
-          this._stateLocalize = typeof localize === "function" ? localize : undefined;
+          rememberTranslations(hass, results);
           this._renderSoon();
-        }).catch(() => {
+        }).catch(error => {
           if (this._stateTranslationRequest === request) this._stateTranslationPromise = undefined;
+          console.error("Unable to load Home Assistant notification translations", error);
         });
       return this._stateTranslationPromise;
     }
@@ -415,7 +441,7 @@
           // The local no-hub diagnostic stays English; HA owns the unavailable label.
           if (error?.code === "no_hub") console.error("Unable to load Wiser notifications", error);
           const detail = error?.code === "no_hub"
-            ? this._hass.localize?.("state.default.unavailable") || this._t("panel.empty")
+            ? nativeText(this._hass, "state.default.unavailable") || this._t("panel.empty")
             : error?.message || error;
           this._error = this._t("panel.load_error", {error:detail});
         }
@@ -687,7 +713,7 @@
       const id = category === "equipment" ? item.equipment_id : item.device_id;
       const type = category === "equipment" ? item.device_type : item.device_type || item.sensor_type;
       const key = "ui.panel.config.devices.type.device_heading";
-      const native = !type && this._hass?.localize?.(key);
+      const native = !type && nativeText(this._hass, key);
       // Preserve reported product types; only the missing-type label is generic UI.
       const label = type || (native && native !== key ? native : "");
       return [label,id].filter(value => value !== undefined && value !== null && value !== "").join(" ");
@@ -976,11 +1002,9 @@
       const normalized = state.toLowerCase();
       if (!["on", "off"].includes(normalized)) return state;
       const key = `component.switch.entity_component._.state.${normalized}`;
-      const native = this._hass?.localize?.(key);
+      const native = nativeText(this._hass, key);
       if (native && native !== key) return native;
-      const loaded = this._stateTranslationLanguage === (this._hass?.locale?.language || this._hass?.language)
-        ? this._stateLocalize?.(key) : undefined;
-      return loaded && loaded !== key ? loaded : state;
+      return state;
     }
 
     _automationTarget(item) {
@@ -1053,7 +1077,7 @@
     _automationName(automation) {
       if (automation.name) return automation.name;
       const key = "ui.panel.config.blueprint.overview.types.automation";
-      const label = this._hass?.localize?.(key);
+      const label = nativeText(this._hass, key);
       // HA 2026.7 supplies the singular label; the automation ID stays an identifier.
       return [label && label !== key ? label : "", automation.automation_id]
         .filter(value => value !== undefined && value !== null && value !== "").join(" ");

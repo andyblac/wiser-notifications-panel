@@ -1586,3 +1586,45 @@ test('native sidebar labels are available before and after configuration loading
     assert.deepEqual(calls,[['fragment','config'],['entity_component','switch']]);
   }
 });
+
+
+test('cold configuration labels retain returned UI and switch translations in every language',async()=>{
+  const {Panel,translations}=setup();
+  for(const language of Object.keys(translations)){
+    const panel=new Panel();panel._renderSoon=()=>{};let loads=0;
+    const ui=(key,values)=>({
+      'ui.panel.config.devices.entities.sensor':`${language}: sensors`,
+      'ui.panel.config.automation.caption':`${language}: automations`,
+      'ui.panel.config.automation.editor.actions.type.delay.description.full':`${language}: delay ${values?.duration}`,
+    })[key];
+    const states=key=>key==='component.switch.entity_component._.state.on'?`${language}: on`:undefined;
+    panel._hass={connection:{},locale:{language},localize:()=>'',
+      loadFragmentTranslation:async()=>{loads++;return ui;},
+      loadBackendTranslation:async()=>{loads++;return states;},
+    };
+    assert.equal(panel._t('category.sensors'),'');
+    await panel._ensureStateTranslations();
+    assert.equal(panel._t('category.sensors'),`${language}: sensors`);
+    assert.equal(panel._t('category.automations'),`${language}: automations`);
+    assert.equal(panel._t('automation.wait',{duration:'15 min'}),`${language}: delay 15 min`);
+    assert.equal(panel._automationState('On'),`${language}: on`);
+    panel._hass={...panel._hass,states:{}};
+    await panel._ensureStateTranslations();assert.equal(loads,2);
+    assert.equal(panel._t('category.sensors'),`${language}: sensors`);
+    panel._hass={...panel._hass,connection:{}};
+    assert.equal(panel._t('category.sensors'),'');
+    await panel._ensureStateTranslations();assert.equal(loads,4);
+    assert.equal(panel._t('category.sensors'),`${language}: sensors`);
+  }
+});
+
+test('a stale configuration callback cannot overwrite a newer connection at the same language',async()=>{
+  const {Panel}=setup();const panel=new Panel();panel._renderSoon=()=>{};
+  let finish;
+  panel._hass={connection:{},locale:{language:'fr'},localize:()=>'',loadFragmentTranslation:()=>new Promise(resolve=>{finish=resolve;})};
+  const old=panel._ensureStateTranslations();await Promise.resolve();
+  panel._hass={connection:{},locale:{language:'fr'},localize:()=>'',loadFragmentTranslation:async()=>()=> 'FR new connection'};
+  await panel._ensureStateTranslations();
+  finish(()=> 'FR stale connection');await old;
+  assert.equal(panel._t('category.sensors'),'FR new connection');
+});
