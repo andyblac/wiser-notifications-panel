@@ -1284,3 +1284,32 @@ test("no-hub failures use HA's unavailable translation in every supported langua
     assert.ok(!panel._error.includes("No Wiser hub is available"));
   }
 });
+
+test('unnamed automations reuse the native HA label in both card types in every language',()=>{
+  const {Panel,translations}=setup();
+  const key='ui.panel.config.blueprint.overview.types.automation';
+  for(const language of Object.keys(translations)){
+    const panel=new Panel();
+    const calls=[];
+    panel._hass={locale:{language},localize:requested=>{
+      calls.push(requested);assert.equal(requested,key);return `${language}: native automation`;
+    }};
+    for(const name of [undefined,null,'']){
+      const automation={automation_id:0,name,enabled:true};
+      for(const markup of [panel._automationCard(automation),panel._deviceCard(automation,'automations',false)]){
+        assert.ok(markup.includes(`<h2>${language}: native automation 0</h2>`));
+        assert.ok(!markup.includes('<h2>Automation 0</h2>'));
+      }
+      assert.equal(automation.name,name);
+    }
+    const before=calls.length;
+    const named={automation_id:1000,name:'My Automation <1000>',enabled:true};
+    assert.ok(panel._automationCard(named).includes('<h2>My Automation &lt;1000&gt;</h2>'));
+    assert.ok(panel._deviceCard(named,'automations',false).includes('<h2>My Automation &lt;1000&gt;</h2>'));
+    assert.equal(calls.length,before);
+    for(const localize of [undefined,()=>'',()=>key]){
+      panel._hass.localize=localize;
+      assert.equal(panel._automationName({automation_id:1000}),'1000');
+    }
+  }
+});

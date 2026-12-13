@@ -973,6 +973,15 @@
       </section>`;
     }
 
+    _automationName(automation) {
+      if (automation.name) return automation.name;
+      const key = "ui.panel.config.blueprint.overview.types.automation";
+      const label = this._hass?.localize?.(key);
+      // HA 2026.7 supplies the singular label; the automation ID stays an identifier.
+      return [label && label !== key ? label : "", automation.automation_id]
+        .filter(value => value !== undefined && value !== null && value !== "").join(" ");
+    }
+
     _deviceCard(device, category, admin) {
       const deviceId = itemId(category, device);
       const sourceEnabled = device.enabled;
@@ -993,7 +1002,7 @@
           ? this._t("automation.description")
           : [device.sensor_type, device.device_type].filter(Boolean).join(" · ");
       const fallbackName = category === "automations"
-        ? `Automation ${deviceId}`
+        ? this._automationName(device)
         : `${detail} ${deviceId}`;
       const deleteAction = admin && category === "automations" && device.deletable
         ? `<button type="button" class="status status-action danger" data-action="delete-automation"${busy ? " disabled" : ""}>${esc(this._t("action.delete"))}</button>`
@@ -1031,7 +1040,7 @@
       return `<article class="device-card">
         <div class="device-heading">
           <div class="equipment-icon"><ha-icon icon="mdi:robot"></ha-icon></div>
-          <div><h2>${esc(automation.name || `Automation ${automation.automation_id}`)}</h2>
+          <div><h2>${esc(this._automationName(automation))}</h2>
             <p>${esc(this._t("automation.description"))}</p></div>
           <span class="status ${automation.enabled ? "configured" : ""}">${esc(this._t(automation.enabled ? "notification.enabled" : "notification.disabled"))}</span>
         </div>
