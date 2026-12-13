@@ -1269,3 +1269,18 @@ test("deletes the selected native notification", async () => {
   });
 });
 
+
+test("no-hub failures use HA's unavailable translation in every supported language",async()=>{
+  const {Panel,translations}=setup();
+  for(const language of Object.keys(translations)){
+    const panel=new Panel();
+    panel._renderSoon=()=>{};
+    panel._hass={locale:{language},callWS:async()=>[],localize:key=>{
+      assert.equal(key,"state.default.unavailable");return `${language}: unavailable`;
+    }};
+    await panel._load();
+    assert.equal(panel._error,translations[language]["panel.load_error"].replace("{error}",`${language}: unavailable`));
+    assert.equal(panel._loading,false);
+    assert.ok(!panel._error.includes("No Wiser hub is available"));
+  }
+});

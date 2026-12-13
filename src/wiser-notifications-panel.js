@@ -344,7 +344,7 @@
           this._hubs = hubs;
         }
         if (!this._hubs.includes(this._hub)) this._setHub(this._hubs[0] || "");
-        if (!this._hub) throw new Error("No Wiser hub is available");
+        if (!this._hub) throw Object.assign(new Error("No Wiser hub is available"), {code:"no_hub"});
         const notifications = await callWiserWS(this._hass, {
           type:"wiser/notifications",
           hub:this._hub,
@@ -360,7 +360,12 @@
         this._error = "";
       } catch (error) {
         if (this._loadRequest === request) {
-          this._error = this._t("panel.load_error", {error:error?.message || error});
+          // The local no-hub diagnostic stays English; HA owns the unavailable label.
+          if (error?.code === "no_hub") console.error("Unable to load Wiser notifications", error);
+          const detail = error?.code === "no_hub"
+            ? this._hass.localize?.("state.default.unavailable") || this._t("panel.empty")
+            : error?.message || error;
+          this._error = this._t("panel.load_error", {error:detail});
         }
       } finally {
         if (this._loadRequest === request) {
