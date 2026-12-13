@@ -654,9 +654,14 @@
 
     _itemName(category, item) {
       if (item.name) return item.name;
-      if (category === "equipment") return `${item.device_type || "Equipment"} ${item.equipment_id}`;
       if (category === "automations") return this._automationName(item);
-      return `${item.device_type || item.sensor_type || "Device"} ${item.device_id}`;
+      const id = category === "equipment" ? item.equipment_id : item.device_id;
+      const type = category === "equipment" ? item.device_type : item.device_type || item.sensor_type;
+      const key = "ui.panel.config.devices.type.device_heading";
+      const native = !type && this._hass?.localize?.(key);
+      // Preserve reported product types; only the missing-type label is generic UI.
+      const label = type || (native && native !== key ? native : "");
+      return [label,id].filter(value => value !== undefined && value !== null && value !== "").join(" ");
     }
 
     _openSettings() {
@@ -910,7 +915,7 @@
       return `<article class="equipment-card">
         <header class="equipment-heading">
           <div class="equipment-icon"><ha-icon icon="mdi:power-plug"></ha-icon></div>
-          <div><h2>${esc(equipment.name || `${equipment.device_type} ${equipment.equipment_id}`)}</h2>
+          <div><h2>${esc(this._itemName("equipment",equipment))}</h2>
             <p>${esc(detail)}</p></div>
           <span class="monitoring">${esc(this._t(equipment.monitored ? "equipment.monitored" : "equipment.not_monitored"))}</span>
         </header>
@@ -1033,9 +1038,7 @@
         : category === "automations"
           ? this._t("automation.description")
           : [device.sensor_type, device.device_type].filter(Boolean).join(" · ");
-      const fallbackName = category === "automations"
-        ? this._automationName(device)
-        : `${detail} ${deviceId}`;
+      const fallbackName = this._itemName(category,device);
       const deleteAction = admin && category === "automations" && device.deletable
         ? `<button type="button" class="status status-action danger" data-action="delete-automation"${busy ? " disabled" : ""}>${esc(this._t("action.delete"))}</button>`
         : "";

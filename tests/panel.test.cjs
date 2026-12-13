@@ -1403,3 +1403,37 @@ test('automation ordering labels reuse the native name helper in every language'
     assert.deepEqual(Array.from(panel._settingsDraft.item_order.automations),['1234','0']);
   }
 });
+
+test('unnamed equipment and devices share native HA fallbacks in lists and cards in every language',()=>{
+  const {Panel,translations}=setup();
+  for(const language of Object.keys(translations)){
+    const panel=new Panel();
+    const calls=[];
+    panel._hass={locale:{language},localize:key=>{
+      calls.push(key);assert.equal(key,'ui.panel.config.devices.type.device_heading');
+      return `${language}: native device`;
+    }};
+    for(const category of ['equipment','sensors','smoke_alarms']){
+      const item=category==='equipment'?{equipment_id:0,notifications:{},monitored:true}:{device_id:0};
+      const original=JSON.stringify(item);
+      panel._notifications[category]=[item];
+      panel._settingsDraft={item_order:{[category]:['0']}};
+      const expected=`${language}: native device 0`;
+      assert.equal(panel._itemName(category,item),expected);
+      assert.ok(panel._settingsOrderMarkup(category).includes(`<span>${expected}</span>`));
+      const markup=category==='equipment'?panel._equipmentCard(item,false):panel._deviceCard(item,category,false);
+      assert.ok(markup.includes(`<h2>${expected}</h2>`));
+      assert.ok(!markup.includes('undefined 0'));
+      assert.equal(JSON.stringify(item),original);
+      const before=calls.length;
+      assert.equal(panel._itemName(category,{...item,name:'User Equipment <1000>'}),'User Equipment <1000>');
+      assert.equal(panel._itemName(category,{...item,device_type:'EVSE'}),'EVSE 0');
+      assert.equal(calls.length,before);
+    }
+    for(const localize of [undefined,()=>'',key=>key]){
+      panel._hass.localize=localize;
+      assert.equal(panel._itemName('equipment',{equipment_id:1000}),'1000');
+      assert.equal(panel._itemName('sensors',{device_id:1000}),'1000');
+    }
+  }
+});
