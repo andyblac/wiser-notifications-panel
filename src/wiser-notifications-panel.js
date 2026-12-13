@@ -53,11 +53,32 @@
     return "en-US";
   }
 
+  // Shared controls and automation wording are owned by Home Assistant.
+  const NATIVE_KEYS = {
+    "panel.title":"ui.notification_drawer.title",
+    "panel.automations_title":"ui.panel.config.automation.caption",
+    "panel.refresh":"ui.common.refresh",
+    "panel.retry":"ui.panel.app.retry",
+    "category.sensors":"ui.panel.config.devices.entities.sensor",
+    "category.automations":"ui.panel.config.automation.caption",
+    "automation.notification_title":"ui.notification_drawer.title",
+    "automation.then":"ui.panel.config.automation.editor.actions.type.if.then",
+    "notification.enabled":"ui.panel.config.entities.picker.status.enabled",
+    "notification.disabled":"ui.dialogs.entity_registry.editor.disabled_label",
+    "action.cancel":"ui.common.cancel",
+    "action.save":"ui.common.save",
+    "action.create":"ui.common.create",
+    "action.delete":"ui.common.delete",
+    "automation.wait":"ui.panel.config.automation.editor.actions.type.delay.description.full",
+  };
+
   function localize(key, hass, values = {}) {
     const language = languageFor(hass);
-    const translated = TRANSLATIONS[language]?.[key]
-      || TRANSLATIONS["en-US"]?.[key]
-      || key;
+    const nativeKey = NATIVE_KEYS[key];
+    const native = nativeKey ? hass?.localize?.(nativeKey, values) : undefined;
+    const translated = nativeKey
+      ? native && native !== nativeKey ? native : ""
+      : TRANSLATIONS[language]?.[key] || TRANSLATIONS["en-US"]?.[key] || key;
     return translated.replace(/\{(\w+)\}/g, (token, name) => String(values[name] ?? token));
   }
 
@@ -193,9 +214,12 @@
       this._stateLocalize = undefined;
       const request = {};
       this._stateTranslationRequest = request;
-      // Standalone panels must load native switch states before rendering them.
+      // Standalone panels load configuration labels as well as native switch states.
       this._stateTranslationPromise = Promise.resolve()
-        .then(() => hass.loadBackendTranslation("entity_component", ["switch"]))
+        .then(async () => {
+          await hass.loadFragmentTranslation?.("config");
+          return hass.loadBackendTranslation("entity_component", ["switch"]);
+        })
         .then(localize => {
           if (this._stateTranslationRequest !== request) return;
           this._stateLocalize = typeof localize === "function" ? localize : undefined;
@@ -963,11 +987,15 @@
       const duration = Math.max(0, Math.trunc(Number(value)));
       const hours = Math.floor(duration / 100);
       const minutes = duration % 100;
-      if (hours && minutes) {
-        return this._t("automation.wait_hours_minutes", {hours, minutes});
-      }
-      if (hours) return this._t("automation.wait_hours", {hours});
-      return this._t("automation.wait_minutes", {minutes});
+      // Wiser stores waits as HHMM, not elapsed minutes or seconds.
+      const totalMinutes = hours * 60 + minutes;
+      const display = {entity_id:"sensor.wiser_automation_wait",state:String(totalMinutes),
+        attributes:{device_class:"duration",unit_of_measurement:"min"}};
+      const formatted = this._hass?.formatEntityState?.(display)
+        || new Intl.NumberFormat(languageFor(this._hass), {
+          style:"unit",unit:"minute",unitDisplay:"short",maximumFractionDigits:0,
+        }).format(totalMinutes);
+      return this._t("automation.wait", {duration:formatted});
     }
 
     _automationDetailItem(item, type) {

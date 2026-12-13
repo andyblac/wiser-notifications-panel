@@ -5,6 +5,20 @@ const path = require("node:path");
 const vm = require("node:vm");
 const plain = value => JSON.parse(JSON.stringify(value));
 
+// Simulated HA resources for UI assertions; production catalogues do not own these labels.
+const nativeEnglish = (key, values = {}) => ({
+  'ui.notification_drawer.title':'Notifications',
+  'ui.panel.config.automation.caption':'Automations',
+  'ui.common.refresh':'Refresh','ui.panel.app.retry':'Retry',
+  'ui.panel.config.devices.entities.sensor':'Sensors',
+  'ui.panel.config.automation.editor.actions.type.if.then':'Then',
+  'ui.panel.config.entities.picker.status.enabled':'Enabled',
+  'ui.dialogs.entity_registry.editor.disabled_label':'Disabled',
+  'ui.common.cancel':'Cancel','ui.common.save':'Save','ui.common.create':'Create','ui.common.delete':'Delete',
+  'ui.panel.config.automation.editor.actions.type.delay.description.full':`Delay ${values.duration}`,
+})[key] || '';
+
+
 function setup() {
   const elements = {};
   const context = {
@@ -51,7 +65,7 @@ test("registers the Wiser Notifications panel", () => {
 test("uses an automation heading only for the automations category", () => {
   const {Panel} = setup();
   const panel = new Panel();
-  panel._hass = {locale:{language:"en-GB"}, user:{is_admin:true}};
+  panel._hass = {locale:{language:"en-GB"}, user:{is_admin:true},localize:nativeEnglish};
 
   panel._category = "automations";
   panel._render();
@@ -158,11 +172,11 @@ test("orders category tabs alphabetically using their translated labels", () => 
   };
 
   assert.deepEqual(
-    Array.from(helpers.localizedCategories(notifications, {language:"en-US"})),
+    Array.from(helpers.localizedCategories(notifications, {language:"en-US",localize:nativeEnglish})),
     ["automations", "equipment", "sensors", "smoke_alarms"],
   );
   assert.deepEqual(
-    Array.from(helpers.localizedCategories(notifications, {language:"fr"})),
+    Array.from(helpers.localizedCategories(notifications, {language:"fr",localize:key=>({"ui.panel.config.automation.caption":"Automatisations","ui.panel.config.devices.entities.sensor":"Capteurs"})[key]||nativeEnglish(key)})),
     ["automations", "sensors", "smoke_alarms", "equipment"],
   );
 });
@@ -192,9 +206,11 @@ test("localizes supported languages and falls back to English", () => {
   assert.equal(helpers.languageFor({language:"nb-NO"}), "nb");
   assert.equal(helpers.languageFor({language:"no-NO"}), "nb");
   assert.equal(helpers.languageFor({language:"pt-BR"}), "pt");
-  assert.equal(helpers.localize("panel.title", {language:"de"}), "Benachrichtigungen");
-  assert.equal(helpers.localize("panel.title", {language:"es"}), "Notificaciones");
-  assert.equal(helpers.localize("panel.title", {language:"it"}), "Notifications");
+  assert.equal(helpers.localize("panel.title", {language:"de",localize:()=>"Benachrichtigungen"}), "Benachrichtigungen");
+  assert.equal(helpers.localize("panel.title", {language:"es",localize:()=>"Notificaciones"}), "Notificaciones");
+  assert.equal(helpers.localize("panel.title", {language:"it",localize:()=>"Notifiche"}), "Notifiche");
+  assert.equal(helpers.localize("panel.title", {language:"it"}), "");
+  assert.equal(helpers.localize("panel.subtitle", {language:"it"}), "Native alerts stored on your Wiser hub");
 });
 
 test("keeps translation keys and placeholders aligned", () => {
@@ -534,6 +550,7 @@ test("opens a native Home Assistant automation delete dialog", () => {
 test("renders native Home Assistant automation delete actions", () => {
   const {Panel} = setup();
   const panel = new Panel();
+  panel._hass={localize:nativeEnglish};
   panel._render();
 
   assert.match(panel.shadowRoot.innerHTML, /<ha-dialog id="automation-delete-dialog" width="medium">/);
@@ -563,10 +580,10 @@ test("keeps the automation delete dialog open across panel refreshes", () => {
 test("renders writable automations with actionable status controls", () => {
   const {Panel} = setup();
   const panel = new Panel();
-  panel._hass = {localize:key => ({
+  panel._hass = {localize:(key,values) => ({
     "component.switch.entity_component._.state.on":"on",
     "component.switch.entity_component._.state.off":"off",
-  })[key] || ""};
+  })[key] || nativeEnglish(key,values)};
   panel._notifications = {
     equipment:[], smoke_alarms:[], sensors:[],
     automations:[{
@@ -612,7 +629,7 @@ test("renders writable automations with actionable status controls", () => {
   assert.doesNotMatch(markup, /type="checkbox"/);
   assert.match(markup, /When all of these are true/);
   assert.match(markup, /Kitchen plug is on/);
-  assert.match(markup, /Wait 1 min/);
+  assert.match(markup, /Delay 1 min/);
   assert.match(markup, /Turn Kitchen plug off/);
   assert.doesNotMatch(markup, /data-action="save-device"/);
   assert.match(markup, /class="status status-action danger" data-action="delete-automation"/);
@@ -848,10 +865,16 @@ test("failed immediate status updates restore the confirmed state", async () => 
 test("formats Wiser automation waits as HHMM durations", () => {
   const {Panel} = setup();
   const panel = new Panel();
-
-  assert.equal(panel._automationWait(1), "Wait 1 min");
-  assert.equal(panel._automationWait(100), "Wait 1 h");
-  assert.equal(panel._automationWait(103), "Wait 1 h 3 min");
+  const durations=[];
+  panel._hass={localize:nativeEnglish,formatEntityState:state=>{
+    assert.equal(state.attributes.device_class,'duration');
+    assert.equal(state.attributes.unit_of_measurement,'min');
+    durations.push(state.state);return `native ${state.state}`;
+  }};
+  assert.equal(panel._automationWait(1), "Delay native 1");
+  assert.equal(panel._automationWait(100), "Delay native 60");
+  assert.equal(panel._automationWait(103), "Delay native 63");
+  assert.deepEqual(durations,['1','60','63']);
 });
 
 test("automation status controls save immediately without Save buttons", async () => {
@@ -1226,6 +1249,7 @@ test("opens a native Home Assistant equipment notification delete dialog", () =>
 test("renders native Home Assistant equipment notification delete actions", () => {
   const {Panel} = setup();
   const panel = new Panel();
+  panel._hass={localize:nativeEnglish};
   panel._render();
 
   assert.match(panel.shadowRoot.innerHTML, /<ha-dialog id="notification-delete-dialog" width="medium">/);
@@ -1296,7 +1320,8 @@ test('unnamed automations reuse the native HA label in both card types in every 
     const panel=new Panel();
     const calls=[];
     panel._hass={locale:{language},localize:requested=>{
-      calls.push(requested);assert.equal(requested,key);return `${language}: native automation`;
+      if(requested!==key)return nativeEnglish(requested);
+      calls.push(requested);return `${language}: native automation`;
     }};
     for(const name of [undefined,null,'']){
       const automation={automation_id:0,name,enabled:true};
@@ -1387,7 +1412,7 @@ test('automation ordering labels reuse the native name helper in every language'
   for(const language of Object.keys(translations)){
     const panel=new Panel();
     panel._hass={locale:{language},localize:key=>{
-      assert.equal(key,'ui.panel.config.blueprint.overview.types.automation');
+      if(key!=='ui.panel.config.blueprint.overview.types.automation')return nativeEnglish(key);
       return `${language}: native automation`;
     }};
     const items=[{automation_id:0,name:null},{automation_id:1234,name:'User Automation <1234>'}];
@@ -1410,8 +1435,8 @@ test('unnamed equipment and devices share native HA fallbacks in lists and cards
     const panel=new Panel();
     const calls=[];
     panel._hass={locale:{language},localize:key=>{
-      calls.push(key);assert.equal(key,'ui.panel.config.devices.type.device_heading');
-      return `${language}: native device`;
+      if(key!=='ui.panel.config.devices.type.device_heading')return nativeEnglish(key);
+      calls.push(key);return `${language}: native device`;
     }};
     for(const category of ['equipment','sensors','smoke_alarms']){
       const item=category==='equipment'?{equipment_id:0,notifications:{},monitored:true}:{device_id:0};
@@ -1436,4 +1461,82 @@ test('unnamed equipment and devices share native HA fallbacks in lists and cards
       assert.equal(panel._itemName('sensors',{device_id:1000}),'1000');
     }
   }
+});
+
+test('generic notification labels use HA resources with no catalogue duplicates in every language',()=>{
+  const {helpers,translations}=setup();
+  const keys={
+    'panel.title':'ui.notification_drawer.title',
+    'panel.automations_title':'ui.panel.config.automation.caption',
+    'panel.refresh':'ui.common.refresh','panel.retry':'ui.panel.app.retry',
+    'category.sensors':'ui.panel.config.devices.entities.sensor',
+    'category.automations':'ui.panel.config.automation.caption',
+    'automation.notification_title':'ui.notification_drawer.title',
+    'automation.then':'ui.panel.config.automation.editor.actions.type.if.then',
+    'notification.enabled':'ui.panel.config.entities.picker.status.enabled',
+    'notification.disabled':'ui.dialogs.entity_registry.editor.disabled_label',
+    'action.cancel':'ui.common.cancel','action.save':'ui.common.save','action.create':'ui.common.create','action.delete':'ui.common.delete',
+  };
+  for(const [language,catalogue] of Object.entries(translations)){
+    for(const [key,nativeKey] of Object.entries(keys)){
+      assert.ok(!Object.hasOwn(catalogue,key));
+      const hass={locale:{language},localize:requested=>{
+        assert.equal(requested,nativeKey);return `${language}: native ${key}`;
+      }};
+      assert.equal(helpers.localize(key,hass),`${language}: native ${key}`);
+      assert.equal(helpers.localize(key,{locale:{language},localize:requested=>requested}),'');
+    }
+    for(const key of ['automation.wait_minutes','automation.wait_hours','automation.wait_hours_minutes']){
+      assert.ok(!Object.hasOwn(catalogue,key));
+    }
+  }
+});
+
+test('automation waits preserve HHMM and use native HA duration and action descriptions in every language',()=>{
+  const {Panel,translations}=setup();
+  const cases=[[0,0],[1,1],[59,59],[100,60],[103,63],[110,70],[1234,754],[9959,5999],['103',63],[-1,0]];
+  for(const language of Object.keys(translations)){
+    for(const numberFormat of ['language','decimal_comma','decimal_dot','space_comma','none']){
+      const panel=new Panel();
+      const formatted=[];
+      panel._hass={locale:{language,number_format:numberFormat},formatEntityState:state=>{
+        assert.equal(state.attributes.device_class,'duration');assert.equal(state.attributes.unit_of_measurement,'min');
+        formatted.push(Number(state.state));return `${language}: native duration ${state.state}`;
+      },localize:(key,values)=>{
+        assert.equal(key,'ui.panel.config.automation.editor.actions.type.delay.description.full');
+        return `${language}: native delay ${values.duration}`;
+      }};
+      for(const [raw,minutes] of cases){
+        const action={Wait:raw};
+        const original=JSON.stringify(action);
+        assert.equal(panel._automationDetailItem(action,'action'),`${language}: native delay ${language}: native duration ${minutes}`);
+        assert.equal(formatted.at(-1),minutes);
+        assert.equal(JSON.stringify(action),original);
+      }
+      delete panel._hass.formatEntityState;
+      const expected=new Intl.NumberFormat(language,{style:'unit',unit:'minute',unitDisplay:'short',maximumFractionDigits:0}).format(63);
+      assert.equal(panel._automationWait(103),`${language}: native delay ${expected}`);
+    }
+  }
+});
+
+test('native configuration labels load once per language and retry configuration-load failures',async()=>{
+  const {Panel}=setup();
+  const panel=new Panel();panel._renderSoon=()=>{};
+  const calls=[];let ready=false,fail=true;
+  panel._hass={locale:{language:'fr'},connection:{},localize:key=>ready?`native:${key}`:'',
+    loadFragmentTranslation:async fragment=>{
+      calls.push(['fragment',fragment]);assert.equal(fragment,'config');
+      if(fail){fail=false;throw new Error('English translation loading diagnostic');}
+      ready=true;
+    },loadBackendTranslation:async(category,integrations)=>{
+      calls.push(['backend',category,...integrations]);return ()=>'';
+    },
+  };
+  await panel._ensureStateTranslations();
+  assert.equal(panel._t('category.sensors'),'');
+  await panel._ensureStateTranslations();
+  assert.equal(panel._t('category.sensors'),'native:ui.panel.config.devices.entities.sensor');
+  await panel._ensureStateTranslations();
+  assert.deepEqual(calls,[['fragment','config'],['fragment','config'],['backend','entity_component','switch']]);
 });
