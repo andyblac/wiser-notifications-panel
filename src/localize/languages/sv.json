@@ -44,8 +44,6 @@
   "automation.wait_hours": "Vänta {hours} tim",
   "automation.wait_hours_minutes": "Vänta {hours} tim {minutes} min",
   "automation.detail_generic": "{target}: {description}",
-  "automation.state_on": "på",
-  "automation.state_off": "av",
   "automation.unavailable": "Automatiseringskontroller är inte tillgängliga med den installerade Wiser-integrationen.",
   "automation.deleted": "Automatiseringen har tagits bort från Wiser-hubben.",
   "automation.delete_error": "Det gick inte att ta bort automatiseringen: {error}",

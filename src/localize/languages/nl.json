@@ -44,8 +44,6 @@
   "automation.wait_hours": "Wacht {hours} u",
   "automation.wait_hours_minutes": "Wacht {hours} u {minutes} min",
   "automation.detail_generic": "{target}: {description}",
-  "automation.state_on": "aan",
-  "automation.state_off": "uit",
   "automation.unavailable": "Automatiseringsbediening is niet beschikbaar met de geïnstalleerde Wiser-integratie.",
   "automation.deleted": "Automatisering verwijderd van de Wiser-hub.",
   "automation.delete_error": "Kan de automatisering niet verwijderen: {error}",

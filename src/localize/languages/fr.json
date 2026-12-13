@@ -44,8 +44,6 @@
   "automation.wait_hours": "Attendre {hours} h",
   "automation.wait_hours_minutes": "Attendre {hours} h {minutes} min",
   "automation.detail_generic": "{target} : {description}",
-  "automation.state_on": "activé",
-  "automation.state_off": "désactivé",
   "automation.unavailable": "Les commandes d’automatisation ne sont pas disponibles avec l’intégration Wiser installée.",
   "automation.deleted": "Automatisation supprimée du hub Wiser.",
   "automation.delete_error": "Impossible de supprimer l’automatisation : {error}",

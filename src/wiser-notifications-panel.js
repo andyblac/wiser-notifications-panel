@@ -173,11 +173,37 @@
       const adminChanged = !first
         && Boolean(this._hass?.user?.is_admin) !== Boolean(value?.user?.is_admin);
       this._hass = value;
+      this._ensureStateTranslations();
       if ((first || connectionChanged) && this.isConnected) {
         this._subscribeUpdates();
         this._load();
       }
       else if (languageChanged || adminChanged) this._renderSoon();
+    }
+
+    _ensureStateTranslations() {
+      const hass = this._hass;
+      if (!hass?.loadBackendTranslation) return;
+      const language = hass.locale?.language || hass.language;
+      if (this._stateTranslationLanguage === language
+        && this._stateTranslationConnection === hass.connection
+        && this._stateTranslationPromise) return this._stateTranslationPromise;
+      this._stateTranslationLanguage = language;
+      this._stateTranslationConnection = hass.connection;
+      this._stateLocalize = undefined;
+      const request = {};
+      this._stateTranslationRequest = request;
+      // Standalone panels must load native switch states before rendering them.
+      this._stateTranslationPromise = Promise.resolve()
+        .then(() => hass.loadBackendTranslation("entity_component", ["switch"]))
+        .then(localize => {
+          if (this._stateTranslationRequest !== request) return;
+          this._stateLocalize = typeof localize === "function" ? localize : undefined;
+          this._renderSoon();
+        }).catch(() => {
+          if (this._stateTranslationRequest === request) this._stateTranslationPromise = undefined;
+        });
+      return this._stateTranslationPromise;
     }
 
     set panel(value) {
@@ -205,6 +231,7 @@
       this._mobileMedia?.addEventListener?.("change", this._mobileMediaChanged);
       this._renderSoon();
       if (this._hass) {
+        this._ensureStateTranslations();
         this._subscribeUpdates();
         this._load();
       }
@@ -905,9 +932,14 @@
 
     _automationState(value) {
       const state = this._automationText(value);
-      if (state.toLowerCase() === "on") return this._t("automation.state_on");
-      if (state.toLowerCase() === "off") return this._t("automation.state_off");
-      return state;
+      const normalized = state.toLowerCase();
+      if (!["on", "off"].includes(normalized)) return state;
+      const key = `component.switch.entity_component._.state.${normalized}`;
+      const native = this._hass?.localize?.(key);
+      if (native && native !== key) return native;
+      const loaded = this._stateTranslationLanguage === (this._hass?.locale?.language || this._hass?.language)
+        ? this._stateLocalize?.(key) : undefined;
+      return loaded && loaded !== key ? loaded : state;
     }
 
     _automationTarget(item) {

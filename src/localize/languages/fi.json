@@ -44,8 +44,6 @@
   "automation.wait_hours": "Odota {hours} h",
   "automation.wait_hours_minutes": "Odota {hours} h {minutes} min",
   "automation.detail_generic": "{target}: {description}",
-  "automation.state_on": "päällä",
-  "automation.state_off": "pois päältä",
   "automation.unavailable": "Automaatioiden hallinta ei ole käytettävissä asennetulla Wiser-integraatiolla.",
   "automation.deleted": "Automaatio poistettiin Wiser-keskittimestä.",
   "automation.delete_error": "Automaatiota ei voitu poistaa: {error}",

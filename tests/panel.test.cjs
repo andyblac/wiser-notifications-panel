@@ -563,6 +563,10 @@ test("keeps the automation delete dialog open across panel refreshes", () => {
 test("renders writable automations with actionable status controls", () => {
   const {Panel} = setup();
   const panel = new Panel();
+  panel._hass = {localize:key => ({
+    "component.switch.entity_component._.state.on":"on",
+    "component.switch.entity_component._.state.off":"off",
+  })[key] || ""};
   panel._notifications = {
     equipment:[], smoke_alarms:[], sensors:[],
     automations:[{
@@ -1312,4 +1316,68 @@ test('unnamed automations reuse the native HA label in both card types in every 
       assert.equal(panel._automationName({automation_id:1000}),'1000');
     }
   }
+});
+
+test('automation state summaries use native HA switch translations in every language',async()=>{
+  const {Panel,translations}=setup();
+  for(const language of Object.keys(translations)){
+    assert.ok(!Object.hasOwn(translations[language],'automation.state_on'));
+    assert.ok(!Object.hasOwn(translations[language],'automation.state_off'));
+    const panel=new Panel();
+    let loads=0,renders=0;
+    const native=key=>({
+      'component.switch.entity_component._.state.on':`${language}: native on`,
+      'component.switch.entity_component._.state.off':`${language}: native off`,
+    })[key]||'';
+    panel._renderSoon=()=>{renders++;};
+    panel._hass={locale:{language},connection:{},localize:key=>key,
+      loadBackendTranslation:async(category,integrations)=>{
+        assert.equal(category,'entity_component');assert.deepEqual(Array.from(integrations),['switch']);
+        loads++;return native;
+      },
+    };
+    await panel._ensureStateTranslations();
+    await panel._ensureStateTranslations();
+    assert.equal(loads,1);assert.equal(renders,1);
+    for(const [raw,value] of [['On','on'],['on','on'],['OFF','off'],[{StringValue:'Off'},'off']]){
+      assert.equal(panel._automationState(raw),`${language}: native ${value}`);
+    }
+    const trigger={Get:'TargetState',Comparator:'Equals',TargetName:'Kitchen',CompareTo:{StringValue:'On'}};
+    const action={Action:'RequestOutput',TargetName:'Kitchen',Value:'Off'};
+    assert.ok(panel._automationDetailItem(trigger,'trigger').includes(`${language}: native on`));
+    assert.ok(panel._automationDetailItem(action,'action').includes(`${language}: native off`));
+    assert.equal(trigger.CompareTo.StringValue,'On');assert.equal(action.Value,'Off');
+    assert.equal(panel._automationState('ManualOverride'),'Manual Override');
+    panel._hass.localize=native;
+    assert.equal(panel._automationState('On'),`${language}: native on`);
+    panel._hass.connection={};
+    await panel._ensureStateTranslations();
+    assert.equal(loads,2);
+  }
+});
+
+test('native switch state loading retries failures and ignores an older language response',async()=>{
+  const {Panel}=setup();
+  const panel=new Panel();
+  let attempts=0;
+  panel._renderSoon=()=>{};
+  panel._hass={locale:{language:'fr'},localize:()=>'',loadBackendTranslation:async()=>{
+    if(++attempts===1)throw new Error('Temporary translation load failure');
+    return key=>key.endsWith('.on')?'FR native on':'';
+  }};
+  await panel._ensureStateTranslations();
+  assert.equal(panel._automationState('On'),'On');
+  await panel._ensureStateTranslations();
+  assert.equal(attempts,2);assert.equal(panel._automationState('On'),'FR native on');
+  let finishFrench;
+  panel._hass={locale:{language:'fr'},connection:{},loadBackendTranslation:()=>new Promise(resolve=>{finishFrench=resolve;})};
+  const french=panel._ensureStateTranslations();
+  await Promise.resolve();
+  panel._hass={locale:{language:'de'},loadBackendTranslation:async()=>()=> 'DE native state'};
+  await panel._ensureStateTranslations();
+  finishFrench(()=> 'FR stale state');await french;
+  assert.equal(panel._automationState('On'),'DE native state');
+  panel._hass={locale:{language:'fi'}};
+  assert.equal(panel._automationState('On'),'On');
+  assert.equal(panel._automationState(null),'');
 });

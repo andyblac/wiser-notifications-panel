@@ -44,8 +44,6 @@
   "automation.wait_hours": "Vent {hours} t",
   "automation.wait_hours_minutes": "Vent {hours} t {minutes} min",
   "automation.detail_generic": "{target}: {description}",
-  "automation.state_on": "på",
-  "automation.state_off": "av",
   "automation.unavailable": "Automatiseringskontroller er ikke tilgjengelige med den installerte Wiser-integrasjonen.",
   "automation.deleted": "Automatiseringen ble slettet fra Wiser-huben.",
   "automation.delete_error": "Kunne ikke slette automatiseringen: {error}",
