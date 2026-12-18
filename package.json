@@ -1,6 +1,6 @@
 {
   "name": "wiser-notifications-panel",
-  "version": "0.9.1-beta.2-dev.6",
+  "version": "0.9.1-beta.2",
   "private": true,
   "description": "Native Wiser power notification management panel for Home Assistant",
   "license": "MIT",
