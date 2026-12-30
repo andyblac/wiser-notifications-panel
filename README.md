@@ -1,6 +1,8 @@
 # Wiser Notifications Panel
 
-A Home Assistant panel for managing native Wiser notifications and automations.
+A Home Assistant sidebar panel for managing native Wiser notifications and
+automations. The [Wiser Home](https://github.com/asantaga/wiserHomeAssistantPlatform)
+integration installs and updates the panel.
 
 Notifications are stored on the Wiser hub. The panel does not create Home Assistant automations or substitute Home Assistant notifications.
 
@@ -14,13 +16,14 @@ Notifications are stored on the Wiser hub. The panel does not create Home Assist
 - Delete Wiser automations.
 - Support multiple Wiser hubs.
 - Configure the desktop column count and device order for each notification category.
-- Responsive Home Assistant-native layout.
+- Responsive layout with native Home Assistant state labels, time units and action messages.
 - Danish, Dutch, English, Finnish, French, German, Hungarian, Norwegian
   Bokmål, Portuguese, Spanish, and Swedish translations.
 
 ## Requirements
 
-The panel requires a compatible version of the Wiser Home Assistant integration exposing:
+Open **Notifications** from the Wiser sidebar. The panel uses these WebSocket
+commands from the Wiser Home integration.
 
 - `wiser/hubs`
 - `wiser/notifications`
@@ -36,7 +39,7 @@ Write operations require a Home Assistant administrator account.
 
 ## Development
 
-Node.js 22 or newer is required.
+Use Node.js 22 or newer and install the dependencies with `npm ci`.
 
 ```sh
 npm test
