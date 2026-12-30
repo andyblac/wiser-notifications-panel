@@ -9,9 +9,14 @@
     "build": "node scripts/build.mjs",
     "build:test": "node scripts/build.mjs --test",
     "build:dev": "node scripts/build.mjs --dev",
-    "build:release": "node scripts/build.mjs --release"
+    "build:release": "node scripts/build.mjs --release",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "prettier": "3.9.6"
   }
 }

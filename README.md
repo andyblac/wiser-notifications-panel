@@ -50,6 +50,8 @@ The built panel is written to `dist/wiser-notifications-panel.js`.
 
 ## Build commands
 
+Builds format source files with Prettier locally. CI checks formatting before bundling. Test builds also check formatting.
+
 Run from this repository with Node dependencies already installed:
 
 ```sh

@@ -4,47 +4,77 @@
   const TRANSLATIONS = __WISER_NOTIFICATIONS_TRANSLATIONS__;
   const selectedHubs = new Map();
   const TYPES = ["under", "over"];
-  const CATEGORY_ORDER = ["equipment", "smoke_alarms", "sensors", "automations"];
+  const CATEGORY_ORDER = [
+    "equipment",
+    "smoke_alarms",
+    "sensors",
+    "automations",
+  ];
 
-  const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;",
-  })[character]);
-
+  const esc = (value) =>
+    String(value ?? "").replace(
+      /[&<>"']/g,
+      (character) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[character],
+    );
 
   // Keep the original diagnostic in English; HA supplies user-language UI text.
   const errorMessage = async (hass, error, service, fallback = "") => {
     console.error("Wiser request failed", service, error);
     if (error?.translation_domain && error?.translation_key) {
       try {
-        const loaded = await hass?.loadBackendTranslation?.("exceptions", [error.translation_domain]);
+        const loaded = await hass?.loadBackendTranslation?.("exceptions", [
+          error.translation_domain,
+        ]);
         const key = `component.${error.translation_domain}.exceptions.${error.translation_key}.message`;
-        const value = (typeof loaded === "function" ? loaded : hass?.localize)?.(key, error.translation_placeholders || {});
+        const value = (
+          typeof loaded === "function" ? loaded : hass?.localize
+        )?.(key, error.translation_placeholders || {});
         if (value && value !== key) return value;
-      } catch (_error) { /* Retain the server diagnostic if translations cannot load. */ }
+      } catch (_error) {
+        /* Retain the server diagnostic if translations cannot load. */
+      }
     }
     const key = "ui.notification_toast.action_failed";
-    const value = hass?.localize?.(key, {service});
-    return fallback || error?.message || (value && value !== key ? value : String(error));
+    const value = hass?.localize?.(key, { service });
+    return (
+      fallback ||
+      error?.message ||
+      (value && value !== key ? value : String(error))
+    );
   };
 
-
   const callWiserWS = async (hass, message) => {
-    try { return await hass.callWS(message); }
-    catch (error) {
+    try {
+      return await hass.callWS(message);
+    } catch (error) {
       const translated = await errorMessage(hass, error, message.type);
-      throw Object.assign(new Error(translated), error, {message: translated, cause: error});
+      throw Object.assign(new Error(translated), error, {
+        message: translated,
+        cause: error,
+      });
     }
   };
 
   const nativeTranslations = new WeakMap();
-  const translationLanguage = hass => hass?.locale?.language || hass?.language || "en-US";
-  const translationContext = hass => hass?.connection || hass;
+  const translationLanguage = (hass) =>
+    hass?.locale?.language || hass?.language || "en-US";
+  const translationContext = (hass) => hass?.connection || hass;
 
   function rememberTranslations(hass, results) {
     const context = translationContext(hass);
     let languages = nativeTranslations.get(context);
-    if (!languages) nativeTranslations.set(context, languages = new Map());
-    languages.set(translationLanguage(hass), results.filter(value => typeof value === "function"));
+    if (!languages) nativeTranslations.set(context, (languages = new Map()));
+    languages.set(
+      translationLanguage(hass),
+      results.filter((value) => typeof value === "function"),
+    );
   }
 
   function nativeText(hass, key, ...args) {
@@ -52,7 +82,10 @@
     if (direct && direct !== key) return direct;
     if (!hass) return undefined;
     // Keep returned localizers until HA publishes its refreshed context.
-    const loaded = nativeTranslations.get(translationContext(hass))?.get(translationLanguage(hass)) || [];
+    const loaded =
+      nativeTranslations
+        .get(translationContext(hass))
+        ?.get(translationLanguage(hass)) || [];
     for (const localize of loaded) {
       const value = localize(key, ...args);
       if (value && value !== key) return value;
@@ -62,15 +95,26 @@
 
   function languageFor(hass) {
     const language = (
-      hass?.locale?.language
-      || hass?.language
-      || (typeof document !== "undefined" ? document.documentElement?.lang : "")
-      || "en-US"
-    ).replace(/_/g, "-").toLowerCase();
+      hass?.locale?.language ||
+      hass?.language ||
+      (typeof document !== "undefined" ? document.documentElement?.lang : "") ||
+      "en-US"
+    )
+      .replace(/_/g, "-")
+      .toLowerCase();
     if (language === "en-gb") return "en-GB";
     const supported = {
-      da:"da", de:"de", es:"es", fi:"fi", fr:"fr", hu:"hu",
-      nb:"nb", no:"nb", nl:"nl", pt:"pt", sv:"sv",
+      da: "da",
+      de: "de",
+      es: "es",
+      fi: "fi",
+      fr: "fr",
+      hu: "hu",
+      nb: "nb",
+      no: "nb",
+      nl: "nl",
+      pt: "pt",
+      sv: "sv",
     };
     const matched = supported[language.split("-")[0]];
     if (matched) return matched;
@@ -79,23 +123,24 @@
 
   // Shared controls and automation wording are owned by Home Assistant.
   const NATIVE_KEYS = {
-    "notification.period":"ui.panel.lovelace.editor.card.statistic.period",
-    "panel.menu":"ui.sidebar.sidebar_toggle",
-    "panel.title":"ui.notification_drawer.title",
-    "panel.automations_title":"ui.panel.config.automation.caption",
-    "panel.refresh":"ui.common.refresh",
-    "panel.retry":"ui.panel.app.retry",
-    "category.sensors":"ui.panel.config.devices.entities.sensor",
-    "category.automations":"ui.panel.config.automation.caption",
-    "automation.notification_title":"ui.notification_drawer.title",
-    "automation.then":"ui.panel.config.automation.editor.actions.type.if.then",
-    "notification.enabled":"ui.panel.config.entities.picker.status.enabled",
-    "notification.disabled":"ui.dialogs.entity_registry.editor.disabled_label",
-    "action.cancel":"ui.common.cancel",
-    "action.save":"ui.common.save",
-    "action.create":"ui.common.create",
-    "action.delete":"ui.common.delete",
-    "automation.wait":"ui.panel.config.automation.editor.actions.type.delay.description.full",
+    "notification.period": "ui.panel.lovelace.editor.card.statistic.period",
+    "panel.menu": "ui.sidebar.sidebar_toggle",
+    "panel.title": "ui.notification_drawer.title",
+    "panel.automations_title": "ui.panel.config.automation.caption",
+    "panel.refresh": "ui.common.refresh",
+    "panel.retry": "ui.panel.app.retry",
+    "category.sensors": "ui.panel.config.devices.entities.sensor",
+    "category.automations": "ui.panel.config.automation.caption",
+    "automation.notification_title": "ui.notification_drawer.title",
+    "automation.then": "ui.panel.config.automation.editor.actions.type.if.then",
+    "notification.enabled": "ui.panel.config.entities.picker.status.enabled",
+    "notification.disabled": "ui.dialogs.entity_registry.editor.disabled_label",
+    "action.cancel": "ui.common.cancel",
+    "action.save": "ui.common.save",
+    "action.create": "ui.common.create",
+    "action.delete": "ui.common.delete",
+    "automation.wait":
+      "ui.panel.config.automation.editor.actions.type.delay.description.full",
   };
 
   function localize(key, hass, values = {}) {
@@ -103,38 +148,51 @@
     const nativeKey = NATIVE_KEYS[key];
     const native = nativeKey ? nativeText(hass, nativeKey, values) : undefined;
     const translated = nativeKey
-      ? native && native !== nativeKey ? native : ""
+      ? native && native !== nativeKey
+        ? native
+        : ""
       : TRANSLATIONS[language]?.[key] || TRANSLATIONS["en-US"]?.[key] || key;
-    return translated.replace(/\{(\w+)\}/g, (token, name) => String(values[name] ?? token));
+    return translated.replace(/\{(\w+)\}/g, (token, name) =>
+      String(values[name] ?? token),
+    );
   }
 
   function notificationDraft(notification, type) {
     return {
-      configured:Boolean(notification),
-      period_mins:notification?.period_mins ?? 5,
-      limit:notification?.limit ?? (type === "under" ? 0 : 100),
-      enabled:notification?.enabled ?? true,
+      configured: Boolean(notification),
+      period_mins: notification?.period_mins ?? 5,
+      limit: notification?.limit ?? (type === "under" ? 0 : 100),
+      enabled: notification?.enabled ?? true,
     };
   }
 
   function compatibleEquipment(equipment) {
-    return equipment.filter(item => item.monitored || TYPES.some(type => item.notifications?.[type]));
+    return equipment.filter(
+      (item) =>
+        item.monitored || TYPES.some((type) => item.notifications?.[type]),
+    );
   }
 
   function availableCategories(notifications) {
-    return CATEGORY_ORDER.filter(category => {
+    return CATEGORY_ORDER.filter((category) => {
       if (category === "automations") return true;
       const items = notifications?.[category] || [];
-      return category === "equipment" ? compatibleEquipment(items).length : items.length;
+      return category === "equipment"
+        ? compatibleEquipment(items).length
+        : items.length;
     });
   }
 
   function localizedCategories(notifications, hass) {
-    const collator = new Intl.Collator(languageFor(hass), {sensitivity:"base"});
-    return availableCategories(notifications).sort((left, right) => collator.compare(
-      localize(`category.${left}`, hass),
-      localize(`category.${right}`, hass),
-    ));
+    const collator = new Intl.Collator(languageFor(hass), {
+      sensitivity: "base",
+    });
+    return availableCategories(notifications).sort((left, right) =>
+      collator.compare(
+        localize(`category.${left}`, hass),
+        localize(`category.${right}`, hass),
+      ),
+    );
   }
 
   function deviceColumns(value, fallback = 2) {
@@ -151,15 +209,22 @@
   }
 
   function orderedItems(category, items, order) {
-    const positions = new Map((Array.isArray(order) ? order : [])
-      .map((id, index) => [String(id), index]));
-    return items.map((item, index) => ({item, index}))
-      .sort((left, right) => (
-        (positions.get(itemId(category, left.item)) ?? Number.MAX_SAFE_INTEGER)
-        - (positions.get(itemId(category, right.item)) ?? Number.MAX_SAFE_INTEGER)
-        || left.index - right.index
-      ))
-      .map(({item}) => item);
+    const positions = new Map(
+      (Array.isArray(order) ? order : []).map((id, index) => [
+        String(id),
+        index,
+      ]),
+    );
+    return items
+      .map((item, index) => ({ item, index }))
+      .sort(
+        (left, right) =>
+          (positions.get(itemId(category, left.item)) ??
+            Number.MAX_SAFE_INTEGER) -
+            (positions.get(itemId(category, right.item)) ??
+              Number.MAX_SAFE_INTEGER) || left.index - right.index,
+      )
+      .map(({ item }) => item);
   }
 
   class WiserNotificationsPanel extends HTMLElement {
@@ -167,15 +232,15 @@
 
     constructor() {
       super();
-      this.attachShadow({mode:"open"});
+      this.attachShadow({ mode: "open" });
       this._config = {};
       this._hubs = [];
       this._hub = "";
       this._notifications = {
-        equipment:[],
-        smoke_alarms:[],
-        sensors:[],
-        automations:[],
+        equipment: [],
+        smoke_alarms: [],
+        sensors: [],
+        automations: [],
       };
       this._category = "equipment";
       this._drafts = new Map();
@@ -204,38 +269,55 @@
       this._mobileMediaChanged = () => {
         if (this._settingsOpen) this._renderSoon();
       };
-      this.shadowRoot.addEventListener("click", event => this._click(event));
-      this.shadowRoot.addEventListener("input", event => this._input(event));
-      this.shadowRoot.addEventListener("change", event => this._input(event));
-      this.shadowRoot.addEventListener("dragstart", event => this._settingsDragStart(event));
-      this.shadowRoot.addEventListener("dragover", event => this._settingsDragOver(event));
-      this.shadowRoot.addEventListener("drop", event => this._settingsDrop(event));
-      this.shadowRoot.addEventListener("dragend", () => this._clearSettingsDrag());
+      this.shadowRoot.addEventListener("click", (event) => this._click(event));
+      this.shadowRoot.addEventListener("input", (event) => this._input(event));
+      this.shadowRoot.addEventListener("change", (event) => this._input(event));
+      this.shadowRoot.addEventListener("dragstart", (event) =>
+        this._settingsDragStart(event),
+      );
+      this.shadowRoot.addEventListener("dragover", (event) =>
+        this._settingsDragOver(event),
+      );
+      this.shadowRoot.addEventListener("drop", (event) =>
+        this._settingsDrop(event),
+      );
+      this.shadowRoot.addEventListener("dragend", () =>
+        this._clearSettingsDrag(),
+      );
     }
 
     set hass(value) {
       const first = !this._hass;
-      const connectionChanged = this._hass?.connection && this._hass.connection !== value?.connection;
-      const languageChanged = !first && languageFor(this._hass) !== languageFor(value);
-      const adminChanged = !first
-        && Boolean(this._hass?.user?.is_admin) !== Boolean(value?.user?.is_admin);
+      const connectionChanged =
+        this._hass?.connection && this._hass.connection !== value?.connection;
+      const languageChanged =
+        !first && languageFor(this._hass) !== languageFor(value);
+      const adminChanged =
+        !first &&
+        Boolean(this._hass?.user?.is_admin) !== Boolean(value?.user?.is_admin);
       this._hass = value;
       this._ensureStateTranslations();
       if ((first || connectionChanged) && this.isConnected) {
         this._subscribeUpdates();
         this._load();
-      }
-      else if (languageChanged || adminChanged) this._renderSoon();
+      } else if (languageChanged || adminChanged) this._renderSoon();
     }
 
     _ensureStateTranslations() {
       const hass = this._hass;
-      if (!hass || (!hass.loadFragmentTranslation && !hass.loadBackendTranslation)) return;
+      if (
+        !hass ||
+        (!hass.loadFragmentTranslation && !hass.loadBackendTranslation)
+      )
+        return;
       const language = translationLanguage(hass);
       const context = translationContext(hass);
-      if (this._stateTranslationLanguage === language
-        && this._stateTranslationConnection === context
-        && this._stateTranslationPromise) return this._stateTranslationPromise;
+      if (
+        this._stateTranslationLanguage === language &&
+        this._stateTranslationConnection === context &&
+        this._stateTranslationPromise
+      )
+        return this._stateTranslationPromise;
       this._stateTranslationLanguage = language;
       this._stateTranslationConnection = context;
       const request = {};
@@ -245,16 +327,24 @@
         .then(async () => {
           const ui = await hass.loadFragmentTranslation?.("config");
           const lovelace = await hass.loadFragmentTranslation?.("lovelace");
-          const states = await hass.loadBackendTranslation?.("entity_component", ["switch"]);
+          const states = await hass.loadBackendTranslation?.(
+            "entity_component",
+            ["switch"],
+          );
           return [ui, lovelace, states];
         })
-        .then(results => {
+        .then((results) => {
           if (this._stateTranslationRequest !== request) return;
           rememberTranslations(hass, results);
           this._renderSoon();
-        }).catch(error => {
-          if (this._stateTranslationRequest === request) this._stateTranslationPromise = undefined;
-          console.error("Unable to load Home Assistant notification translations", error);
+        })
+        .catch((error) => {
+          if (this._stateTranslationRequest === request)
+            this._stateTranslationPromise = undefined;
+          console.error(
+            "Unable to load Home Assistant notification translations",
+            error,
+          );
         });
       return this._stateTranslationPromise;
     }
@@ -265,9 +355,13 @@
       this._config = config;
       const hubs = Array.isArray(config.hubs) ? config.hubs : [];
       this._hubs = [...hubs];
-      const remembered = config.panel_id ? selectedHubs.get(config.panel_id) : undefined;
+      const remembered = config.panel_id
+        ? selectedHubs.get(config.panel_id)
+        : undefined;
       if (!this._hubs.includes(this._hub)) {
-        this._setHub(this._hubs.includes(remembered) ? remembered : this._hubs[0] || "");
+        this._setHub(
+          this._hubs.includes(remembered) ? remembered : this._hubs[0] || "",
+        );
       }
       if (this._hass && this.isConnected) this._load();
     }
@@ -292,7 +386,10 @@
 
     disconnectedCallback() {
       this._loadRequest = null;
-      this._mobileMedia?.removeEventListener?.("change", this._mobileMediaChanged);
+      this._mobileMedia?.removeEventListener?.(
+        "change",
+        this._mobileMediaChanged,
+      );
       this._unsubscribeFromUpdates();
       if (this._renderFrame) cancelAnimationFrame(this._renderFrame);
       this._renderFrame = 0;
@@ -313,13 +410,18 @@
       this._subscriptionConnection = connection;
       const generation = this._subscriptionGeneration;
       try {
-        const unsubscribe = await connection.subscribeMessage(event => {
-          const hub = event?.hub ?? event?.event?.hub;
-          if (!hub || !this._hub || hub === this._hub) this._load(true);
-        }, {type:"wiser_updated"});
-        if (generation !== this._subscriptionGeneration
-          || connection !== this._hass?.connection
-          || !this.isConnected) {
+        const unsubscribe = await connection.subscribeMessage(
+          (event) => {
+            const hub = event?.hub ?? event?.event?.hub;
+            if (!hub || !this._hub || hub === this._hub) this._load(true);
+          },
+          { type: "wiser_updated" },
+        );
+        if (
+          generation !== this._subscriptionGeneration ||
+          connection !== this._hass?.connection ||
+          !this.isConnected
+        ) {
           unsubscribe?.();
           return;
         }
@@ -349,14 +451,21 @@
       for (const equipment of this._notifications.equipment) {
         for (const type of TYPES) {
           const key = this._key(equipment.equipment_id, type);
-          const draft = notificationDraft(equipment.notifications?.[type], type);
-          const original = {...draft};
+          const draft = notificationDraft(
+            equipment.notifications?.[type],
+            type,
+          );
+          const original = { ...draft };
           if (preserveDirty) {
             const previous = previousDrafts.get(key);
             const previousOriginal = previousOriginals.get(key);
             for (const field of ["period_mins", "limit", "enabled"]) {
-              if (previous && previousOriginal && previous[field] !== previousOriginal[field]
-                && (key !== saved?.key || !saved.fields.includes(field))) {
+              if (
+                previous &&
+                previousOriginal &&
+                previous[field] !== previousOriginal[field] &&
+                (key !== saved?.key || !saved.fields.includes(field))
+              ) {
                 draft[field] = previous[field];
               }
             }
@@ -372,17 +481,21 @@
       for (const category of ["smoke_alarms", "sensors", "automations"]) {
         for (const device of this._notifications[category]) {
           const key = `${category}:${itemId(category, device)}`;
-          const draft = {enabled:Boolean(device.enabled)};
+          const draft = { enabled: Boolean(device.enabled) };
           if (category === "automations") {
             draft.notification_enabled = Boolean(device.notification_enabled);
           }
-          const original = {...draft};
+          const original = { ...draft };
           if (preserveDirty) {
             const previous = previousDeviceDrafts.get(key);
             const previousOriginal = previousOriginalDeviceDrafts.get(key);
             for (const field of Object.keys(draft)) {
-              if (previous && previousOriginal && previous[field] !== previousOriginal[field]
-                && (key !== saved?.key || !saved.fields.includes(field))) {
+              if (
+                previous &&
+                previousOriginal &&
+                previous[field] !== previousOriginal[field] &&
+                (key !== saved?.key || !saved.fields.includes(field))
+              ) {
                 draft[field] = previous[field];
               }
             }
@@ -399,13 +512,16 @@
       const draft = this._drafts.get(key);
       const original = this._originalDrafts.get(key);
       if (!draft || !original) return Boolean(draft);
-      return ["period_mins", "limit", "enabled"]
-        .some(field => draft[field] !== original[field]);
+      return ["period_mins", "limit", "enabled"].some(
+        (field) => draft[field] !== original[field],
+      );
     }
 
     _isDeviceFieldDirty(key, field) {
-      return this._deviceDrafts.get(key)?.[field]
-        !== this._originalDeviceDrafts.get(key)?.[field];
+      return (
+        this._deviceDrafts.get(key)?.[field] !==
+        this._originalDeviceDrafts.get(key)?.[field]
+      );
     }
 
     async _load(silent = false) {
@@ -419,33 +535,41 @@
       }
       try {
         if (!this._hubs.length) {
-          const hubs = await callWiserWS(this._hass, {type:"wiser/hubs"});
+          const hubs = await callWiserWS(this._hass, { type: "wiser/hubs" });
           if (this._loadRequest !== request) return;
           this._hubs = hubs;
         }
         if (!this._hubs.includes(this._hub)) this._setHub(this._hubs[0] || "");
-        if (!this._hub) throw Object.assign(new Error("No Wiser hub is available"), {code:"no_hub"});
+        if (!this._hub)
+          throw Object.assign(new Error("No Wiser hub is available"), {
+            code: "no_hub",
+          });
         const notifications = await callWiserWS(this._hass, {
-          type:"wiser/notifications",
-          hub:this._hub,
+          type: "wiser/notifications",
+          hub: this._hub,
         });
         if (this._loadRequest !== request) return;
         this._notifications = notifications;
         for (const category of CATEGORY_ORDER) {
-          if (!Array.isArray(this._notifications?.[category])) this._notifications[category] = [];
+          if (!Array.isArray(this._notifications?.[category]))
+            this._notifications[category] = [];
         }
         const categories = localizedCategories(this._notifications, this._hass);
-        if (!categories.includes(this._category)) this._category = categories[0] || "equipment";
+        if (!categories.includes(this._category))
+          this._category = categories[0] || "equipment";
         this._seedDrafts(silent);
         this._error = "";
       } catch (error) {
         if (this._loadRequest === request) {
           // The local no-hub diagnostic stays English; HA owns the unavailable label.
-          if (error?.code === "no_hub") console.error("Unable to load Wiser notifications", error);
-          const detail = error?.code === "no_hub"
-            ? nativeText(this._hass, "state.default.unavailable") || this._t("panel.empty")
-            : error?.message || error;
-          this._error = this._t("panel.load_error", {error:detail});
+          if (error?.code === "no_hub")
+            console.error("Unable to load Wiser notifications", error);
+          const detail =
+            error?.code === "no_hub"
+              ? nativeText(this._hass, "state.default.unavailable") ||
+                this._t("panel.empty")
+              : error?.message || error;
+          this._error = this._t("panel.load_error", { error: detail });
         }
       } finally {
         if (this._loadRequest === request) {
@@ -458,7 +582,12 @@
     _setHub(hub) {
       if (hub === this._hub) return;
       this._hub = hub;
-      this._notifications = {equipment:[], smoke_alarms:[], sensors:[], automations:[]};
+      this._notifications = {
+        equipment: [],
+        smoke_alarms: [],
+        sensors: [],
+        automations: [],
+      };
       this._drafts.clear();
       this._originalDrafts.clear();
       this._deviceDrafts.clear();
@@ -488,7 +617,7 @@
 
       const write = async () => {
         try {
-          const result = await callWiserWS(hass, {...message, hub});
+          const result = await callWiserWS(hass, { ...message, hub });
           if (busy === this._busy) {
             // Older loads may contain a snapshot taken before the write.
             this._loadRequest = null;
@@ -508,7 +637,8 @@
       try {
         await pending;
       } finally {
-        if (this._writesByHub.get(hub) === pending) this._writesByHub.delete(hub);
+        if (this._writesByHub.get(hub) === pending)
+          this._writesByHub.delete(hub);
       }
     }
 
@@ -516,7 +646,10 @@
       const input = event.target?.closest?.("[data-field]");
       const section = input?.closest?.("[data-notification]");
       if (!input || !section) return;
-      const key = this._key(Number(section.dataset.equipmentId), section.dataset.notification);
+      const key = this._key(
+        Number(section.dataset.equipmentId),
+        section.dataset.notification,
+      );
       const draft = this._drafts.get(key);
       if (!draft) return;
       draft[input.dataset.field] = Number(input.value);
@@ -527,16 +660,20 @@
       const save = section.querySelector?.('[data-action="save"]');
       const unchanged = draft.configured && !this._isDirty(key);
       save?.toggleAttribute?.("disabled", unchanged);
-      section.querySelector?.(".notification-footer")?.toggleAttribute?.("hidden", unchanged);
+      section
+        .querySelector?.(".notification-footer")
+        ?.toggleAttribute?.("hidden", unchanged);
     }
 
     _notify(message) {
       this._message = message;
-      this.dispatchEvent(new CustomEvent("hass-notification", {
-        bubbles:true,
-        composed:true,
-        detail:{message},
-      }));
+      this.dispatchEvent(
+        new CustomEvent("hass-notification", {
+          bubbles: true,
+          composed: true,
+          detail: { message },
+        }),
+      );
     }
 
     async _save(section) {
@@ -547,22 +684,36 @@
       const draft = this._drafts.get(key);
       if (!draft || (draft.configured && !this._isDirty(key))) return;
       const inputs = [...section.querySelectorAll("input[data-field]")];
-      if (!inputs.every(input => input.reportValidity())) return;
-      if (!Number.isInteger(draft.period_mins) || !Number.isInteger(draft.limit)) return;
-      await this._writeForHub(key, {
-        type:"wiser/power_notification/set",
-        equipment_id:equipmentId,
-        notification_type:type,
-        period_mins:draft.period_mins,
-        limit:draft.limit,
-        enabled:draft.enabled,
-      }, result => {
-        this._notifications.equipment = result;
-        this._seedDrafts(true, {key, fields:["period_mins", "limit", "enabled"]});
-        this._notify(this._t("panel.saved"));
-      }, error => {
-        this._error = this._t("panel.save_error", {error:error?.message || error});
-      });
+      if (!inputs.every((input) => input.reportValidity())) return;
+      if (
+        !Number.isInteger(draft.period_mins) ||
+        !Number.isInteger(draft.limit)
+      )
+        return;
+      await this._writeForHub(
+        key,
+        {
+          type: "wiser/power_notification/set",
+          equipment_id: equipmentId,
+          notification_type: type,
+          period_mins: draft.period_mins,
+          limit: draft.limit,
+          enabled: draft.enabled,
+        },
+        (result) => {
+          this._notifications.equipment = result;
+          this._seedDrafts(true, {
+            key,
+            fields: ["period_mins", "limit", "enabled"],
+          });
+          this._notify(this._t("panel.saved"));
+        },
+        (error) => {
+          this._error = this._t("panel.save_error", {
+            error: error?.message || error,
+          });
+        },
+      );
     }
 
     async _saveNotificationEnabled(section) {
@@ -572,22 +723,30 @@
       const key = this._key(equipmentId, type);
       const draft = this._drafts.get(key);
       const original = this._originalDrafts.get(key);
-      if (!draft?.configured || !original || draft.enabled === original.enabled) return;
-      await this._writeForHub(key, {
-        type:"wiser/power_notification/set_enabled",
-        equipment_id:equipmentId,
-        notification_type:type,
-        enabled:draft.enabled,
-      }, result => {
-        this._notifications.equipment = result;
-        this._seedDrafts(true, {key, fields:["enabled"]});
-        this._notify(this._t("panel.saved"));
-      }, error => {
-        const current = this._drafts.get(key);
-        const confirmed = this._originalDrafts.get(key);
-        if (current && confirmed) current.enabled = confirmed.enabled;
-        this._error = this._t("panel.save_error", {error:error?.message || error});
-      });
+      if (!draft?.configured || !original || draft.enabled === original.enabled)
+        return;
+      await this._writeForHub(
+        key,
+        {
+          type: "wiser/power_notification/set_enabled",
+          equipment_id: equipmentId,
+          notification_type: type,
+          enabled: draft.enabled,
+        },
+        (result) => {
+          this._notifications.equipment = result;
+          this._seedDrafts(true, { key, fields: ["enabled"] });
+          this._notify(this._t("panel.saved"));
+        },
+        (error) => {
+          const current = this._drafts.get(key);
+          const confirmed = this._originalDrafts.get(key);
+          if (current && confirmed) current.enabled = confirmed.enabled;
+          this._error = this._t("panel.save_error", {
+            error: error?.message || error,
+          });
+        },
+      );
     }
 
     _openNotificationDelete(section) {
@@ -595,37 +754,52 @@
       const equipmentId = Number(section?.dataset?.equipmentId);
       const type = section?.dataset?.notification;
       if (!Number.isInteger(equipmentId) || !TYPES.includes(type)) return;
-      this._notificationDelete = {equipmentId, type};
-      const dialog = this.shadowRoot.querySelector?.("#notification-delete-dialog");
+      this._notificationDelete = { equipmentId, type };
+      const dialog = this.shadowRoot.querySelector?.(
+        "#notification-delete-dialog",
+      );
       if (dialog) dialog.open = true;
     }
 
     _closeNotificationDelete() {
       this._notificationDelete = null;
-      const dialog = this.shadowRoot.querySelector?.("#notification-delete-dialog");
+      const dialog = this.shadowRoot.querySelector?.(
+        "#notification-delete-dialog",
+      );
       if (dialog) dialog.open = false;
     }
 
     async _confirmNotificationDelete() {
       const pending = this._notificationDelete;
       this._closeNotificationDelete();
-      if (pending) await this._deleteNotification(pending.equipmentId, pending.type);
+      if (pending)
+        await this._deleteNotification(pending.equipmentId, pending.type);
     }
 
     async _deleteNotification(equipmentId, type) {
       if (!this._hass?.user?.is_admin) return;
       const key = this._key(equipmentId, type);
-      await this._writeForHub(key, {
-        type:"wiser/power_notification/delete",
-        equipment_id:equipmentId,
-        notification_type:type,
-      }, result => {
-        this._notifications.equipment = result;
-        this._seedDrafts(true, {key, fields:["period_mins", "limit", "enabled"]});
-        this._notify(this._t("panel.deleted"));
-      }, error => {
-        this._error = this._t("panel.delete_error", {error:error?.message || error});
-      });
+      await this._writeForHub(
+        key,
+        {
+          type: "wiser/power_notification/delete",
+          equipment_id: equipmentId,
+          notification_type: type,
+        },
+        (result) => {
+          this._notifications.equipment = result;
+          this._seedDrafts(true, {
+            key,
+            fields: ["period_mins", "limit", "enabled"],
+          });
+          this._notify(this._t("panel.deleted"));
+        },
+        (error) => {
+          this._error = this._t("panel.delete_error", {
+            error: error?.message || error,
+          });
+        },
+      );
     }
 
     async _saveDevice(section, field = "enabled") {
@@ -634,32 +808,43 @@
       const deviceId = Number(section.dataset.deviceId);
       const key = `${category}:${deviceId}`;
       const draft = this._deviceDrafts.get(key);
-      if (!draft || !(field in draft) || !this._isDeviceFieldDirty(key, field)) return;
+      if (!draft || !(field in draft) || !this._isDeviceFieldDirty(key, field))
+        return;
       if (category !== "automations" && field !== "enabled") return;
-      const message = category === "automations"
-        ? {
-            type:field === "notification_enabled"
-              ? "wiser/automation/set_notification_enabled"
-              : "wiser/automation/set_enabled",
-            automation_id:deviceId,
-            enabled:draft[field],
-          }
-        : {
-            type:"wiser/device_notification/set",
-            category:category === "smoke_alarms" ? "smoke_alarm" : "sensor",
-            device_id:deviceId,
-            enabled:draft.enabled,
-          };
-      await this._writeForHub(key, message, result => {
-        this._notifications = result;
-        this._seedDrafts(true, {key, fields:[field]});
-        this._notify(this._t("panel.saved"));
-      }, error => {
-        const current = this._deviceDrafts.get(key);
-        const confirmed = this._originalDeviceDrafts.get(key)?.[field];
-        if (current && typeof confirmed === "boolean") current[field] = confirmed;
-        this._error = this._t("panel.save_error", {error:error?.message || error});
-      });
+      const message =
+        category === "automations"
+          ? {
+              type:
+                field === "notification_enabled"
+                  ? "wiser/automation/set_notification_enabled"
+                  : "wiser/automation/set_enabled",
+              automation_id: deviceId,
+              enabled: draft[field],
+            }
+          : {
+              type: "wiser/device_notification/set",
+              category: category === "smoke_alarms" ? "smoke_alarm" : "sensor",
+              device_id: deviceId,
+              enabled: draft.enabled,
+            };
+      await this._writeForHub(
+        key,
+        message,
+        (result) => {
+          this._notifications = result;
+          this._seedDrafts(true, { key, fields: [field] });
+          this._notify(this._t("panel.saved"));
+        },
+        (error) => {
+          const current = this._deviceDrafts.get(key);
+          const confirmed = this._originalDeviceDrafts.get(key)?.[field];
+          if (current && typeof confirmed === "boolean")
+            current[field] = confirmed;
+          this._error = this._t("panel.save_error", {
+            error: error?.message || error,
+          });
+        },
+      );
     }
 
     _openAutomationDelete(section) {
@@ -667,35 +852,50 @@
       const automationId = Number(section?.dataset?.deviceId);
       if (!Number.isInteger(automationId)) return;
       this._automationDeleteId = automationId;
-      const dialog = this.shadowRoot.querySelector?.("#automation-delete-dialog");
+      const dialog = this.shadowRoot.querySelector?.(
+        "#automation-delete-dialog",
+      );
       if (dialog) dialog.open = true;
     }
 
     _closeAutomationDelete() {
       this._automationDeleteId = null;
-      const dialog = this.shadowRoot.querySelector?.("#automation-delete-dialog");
+      const dialog = this.shadowRoot.querySelector?.(
+        "#automation-delete-dialog",
+      );
       if (dialog) dialog.open = false;
     }
 
     async _confirmAutomationDelete() {
       const automationId = this._automationDeleteId;
       this._closeAutomationDelete();
-      if (Number.isInteger(automationId)) await this._deleteAutomation(automationId);
+      if (Number.isInteger(automationId))
+        await this._deleteAutomation(automationId);
     }
 
     async _deleteAutomation(automationId) {
       if (!this._hass?.user?.is_admin) return;
       const key = `automations:${automationId}`;
-      await this._writeForHub(key, {
-        type:"wiser/automation/delete",
-        automation_id:automationId,
-      }, result => {
-        this._notifications = result;
-        this._seedDrafts(true, {key, fields:["enabled", "notification_enabled"]});
-        this._notify(this._t("automation.deleted"));
-      }, error => {
-        this._error = this._t("automation.delete_error", {error:error?.message || error});
-      });
+      await this._writeForHub(
+        key,
+        {
+          type: "wiser/automation/delete",
+          automation_id: automationId,
+        },
+        (result) => {
+          this._notifications = result;
+          this._seedDrafts(true, {
+            key,
+            fields: ["enabled", "notification_enabled"],
+          });
+          this._notify(this._t("automation.deleted"));
+        },
+        (error) => {
+          this._error = this._t("automation.delete_error", {
+            error: error?.message || error,
+          });
+        },
+      );
     }
 
     _hubSettings(hub = this._hub) {
@@ -703,39 +903,58 @@
     }
 
     _categoryItems(category) {
-      const items = category === "equipment"
-        ? compatibleEquipment(this._notifications.equipment)
-        : this._notifications[category] || [];
-      return orderedItems(category, items, this._hubSettings()?.item_order?.[category]);
+      const items =
+        category === "equipment"
+          ? compatibleEquipment(this._notifications.equipment)
+          : this._notifications[category] || [];
+      return orderedItems(
+        category,
+        items,
+        this._hubSettings()?.item_order?.[category],
+      );
     }
 
     _itemName(category, item) {
       if (item.name) return item.name;
       if (category === "automations") return this._automationName(item);
       const id = category === "equipment" ? item.equipment_id : item.device_id;
-      const type = category === "equipment" ? item.device_type : item.device_type || item.sensor_type;
+      const type =
+        category === "equipment"
+          ? item.device_type
+          : item.device_type || item.sensor_type;
       const key = "ui.panel.config.devices.type.device_heading";
       const native = !type && nativeText(this._hass, key);
       // Preserve reported product types; only the missing-type label is generic UI.
       const label = type || (native && native !== key ? native : "");
-      return [label,id].filter(value => value !== undefined && value !== null && value !== "").join(" ");
+      return [label, id]
+        .filter(
+          (value) => value !== undefined && value !== null && value !== "",
+        )
+        .join(" ");
     }
 
     _openSettings() {
-      if (!this._hass?.user?.is_admin || !this._config?.panel_id || !this._hub) return;
+      if (!this._hass?.user?.is_admin || !this._config?.panel_id || !this._hub)
+        return;
       const settings = this._hubSettings();
-      const itemOrder = {...(settings.item_order || {})};
-      for (const category of localizedCategories(this._notifications, this._hass)) {
-        itemOrder[category] = this._categoryItems(category)
-          .map(item => itemId(category, item));
+      const itemOrder = { ...(settings.item_order || {}) };
+      for (const category of localizedCategories(
+        this._notifications,
+        this._hass,
+      )) {
+        itemOrder[category] = this._categoryItems(category).map((item) =>
+          itemId(category, item),
+        );
       }
       this._settingsDraft = {
-        columns:deviceColumns(settings.columns),
-        mobile_device_columns:deviceColumns(settings.mobile_device_columns, 1),
-        item_order:itemOrder,
+        columns: deviceColumns(settings.columns),
+        mobile_device_columns: deviceColumns(settings.mobile_device_columns, 1),
+        item_order: itemOrder,
       };
-      this._settingsCategory = localizedCategories(this._notifications, this._hass)
-        .includes(this._category)
+      this._settingsCategory = localizedCategories(
+        this._notifications,
+        this._hass,
+      ).includes(this._category)
         ? this._category
         : localizedCategories(this._notifications, this._hass)[0] || "";
       this._settingsError = "";
@@ -757,31 +976,41 @@
     }
 
     async _saveSettings() {
-      if (!this._settingsDraft || this._savingSettings || !this._config?.panel_id) return;
+      if (
+        !this._settingsDraft ||
+        this._savingSettings ||
+        !this._config?.panel_id
+      )
+        return;
       this._savingSettings = true;
       this._settingsError = "";
       this._renderSettingsState();
       try {
-        const settings = {...this._hubSettings()};
+        const settings = { ...this._hubSettings() };
         settings.columns = deviceColumns(this._settingsDraft.columns);
         settings.mobile_device_columns = deviceColumns(
           this._settingsDraft.mobile_device_columns,
           1,
         );
-        settings.item_order = Object.fromEntries(Object.entries(this._settingsDraft.item_order)
-          .map(([category, order]) => [category, [...new Set(order.map(String))]]));
+        settings.item_order = Object.fromEntries(
+          Object.entries(this._settingsDraft.item_order).map(
+            ([category, order]) => [category, [...new Set(order.map(String))]],
+          ),
+        );
         await callWiserWS(this._hass, {
-          type:"wiser/panel/configure",
-          panel_id:this._config.panel_id,
-          configs:{[this._hub]:settings},
+          type: "wiser/panel/configure",
+          panel_id: this._config.panel_id,
+          configs: { [this._hub]: settings },
         });
         this._config = {
           ...this._config,
-          card_configs:{...this._config.card_configs, [this._hub]:settings},
+          card_configs: { ...this._config.card_configs, [this._hub]: settings },
         };
         this._closeSettings();
       } catch (error) {
-        this._settingsError = this._t("panel.settings_save_error", {error:error?.message || error});
+        this._settingsError = this._t("panel.settings_save_error", {
+          error: error?.message || error,
+        });
         this._renderSettingsState();
       } finally {
         this._savingSettings = false;
@@ -793,7 +1022,10 @@
       const handle = event.target?.closest?.(".order-drag-handle");
       const row = handle?.closest?.(".order-item");
       if (!row || !this._settingsDraft) return;
-      this._draggedItem = {category:row.dataset.category, id:row.dataset.itemId};
+      this._draggedItem = {
+        category: row.dataset.category,
+        id: row.dataset.itemId,
+      };
       row.classList.add("dragging");
       if (event.dataTransfer) {
         event.dataTransfer.effectAllowed = "move";
@@ -805,10 +1037,12 @@
       if (!this._draggedItem) return null;
       const row = event.target?.closest?.(".order-item");
       const list = row?.parentElement || event.target?.closest?.(".order-list");
-      if (!list || list.dataset.category !== this._draggedItem.category) return null;
-      if (!row || row.dataset.itemId === this._draggedItem.id) return {list, row:null, after:false};
+      if (!list || list.dataset.category !== this._draggedItem.category)
+        return null;
+      if (!row || row.dataset.itemId === this._draggedItem.id)
+        return { list, row: null, after: false };
       const rect = row.getBoundingClientRect();
-      return {list, row, after:event.clientY >= rect.top + rect.height / 2};
+      return { list, row, after: event.clientY >= rect.top + rect.height / 2 };
     }
 
     _settingsDragOver(event) {
@@ -818,7 +1052,9 @@
       for (const row of position.list.querySelectorAll(".order-item")) {
         row.classList.remove("drop-before", "drop-after");
       }
-      position.row?.classList.add(position.after ? "drop-after" : "drop-before");
+      position.row?.classList.add(
+        position.after ? "drop-after" : "drop-before",
+      );
       if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
     }
 
@@ -827,24 +1063,30 @@
       const dragged = this._draggedItem;
       if (!position || !dragged) return;
       event.preventDefault();
-      const draggedRow = Array.from(position.list.querySelectorAll(".order-item"))
-        .find(row => row.dataset.itemId === dragged.id);
+      const draggedRow = Array.from(
+        position.list.querySelectorAll(".order-item"),
+      ).find((row) => row.dataset.itemId === dragged.id);
       if (draggedRow) {
         if (position.row) {
-          position.list.insertBefore(draggedRow, position.after ? position.row.nextSibling : position.row);
+          position.list.insertBefore(
+            draggedRow,
+            position.after ? position.row.nextSibling : position.row,
+          );
         } else {
           position.list.append(draggedRow);
         }
       }
       this._settingsDraft.item_order[dragged.category] = Array.from(
-        position.list.querySelectorAll(".order-item"), row => row.dataset.itemId,
+        position.list.querySelectorAll(".order-item"),
+        (row) => row.dataset.itemId,
       );
       this._clearSettingsDrag();
     }
 
     _clearSettingsDrag() {
       this._draggedItem = null;
-      for (const row of this.shadowRoot.querySelectorAll?.(".order-item") || []) {
+      for (const row of this.shadowRoot.querySelectorAll?.(".order-item") ||
+        []) {
         row.classList.remove("dragging", "drop-before", "drop-after");
       }
     }
@@ -854,7 +1096,9 @@
       if (!dialog || !this._settingsOpen) return;
       const error = dialog.querySelector?.(".settings-error");
       if (error) error.textContent = this._settingsError;
-      for (const control of dialog.querySelectorAll?.(".column-setting, [data-action='settings-cancel'], [data-action='settings-save']") || []) {
+      for (const control of dialog.querySelectorAll?.(
+        ".column-setting, [data-action='settings-cancel'], [data-action='settings-save']",
+      ) || []) {
         control.disabled = this._savingSettings;
       }
     }
@@ -865,11 +1109,16 @@
       this._settingsCategory = category;
       const dialog = this.shadowRoot.querySelector?.("#settings-dialog");
       if (!dialog) return;
-      for (const tab of dialog.querySelectorAll?.(".settings-category-tab") || []) {
-        tab.setAttribute("aria-selected", String(tab.dataset.category === category));
+      for (const tab of dialog.querySelectorAll?.(".settings-category-tab") ||
+        []) {
+        tab.setAttribute(
+          "aria-selected",
+          String(tab.dataset.category === category),
+        );
       }
       const orderSection = dialog.querySelector?.(".settings-order-section");
-      if (orderSection) orderSection.innerHTML = this._settingsOrderMarkup(category);
+      if (orderSection)
+        orderSection.innerHTML = this._settingsOrderMarkup(category);
     }
 
     _click(event) {
@@ -877,30 +1126,40 @@
       if (!target) return;
       const action = target.dataset.action;
       if (action === "menu") {
-        this.dispatchEvent(new CustomEvent("hass-toggle-menu", {bubbles:true, composed:true}));
+        this.dispatchEvent(
+          new CustomEvent("hass-toggle-menu", {
+            bubbles: true,
+            composed: true,
+          }),
+        );
       } else if (action === "refresh" || action === "retry") this._load();
       else if (action === "hub") this._selectHub(target.dataset.hub);
       else if (action === "settings-category") {
         this._selectSettingsCategory(target.dataset.category);
-      }
-      else if (action === "category") {
+      } else if (action === "category") {
         const categories = localizedCategories(this._notifications, this._hass);
         if (categories.includes(target.dataset.category)) {
           this._category = target.dataset.category;
           this._renderSoon();
         }
-      }
-      else if (action === "settings") this._openSettings();
+      } else if (action === "settings") this._openSettings();
       else if (action === "settings-cancel") this._closeSettings();
       else if (action === "settings-save") this._saveSettings();
       else if (action === "toggle-enabled") this._toggleEnabled(target);
-      else if (action === "save") this._save(target.closest("[data-notification]"));
-      else if (action === "delete-automation") this._openAutomationDelete(target.closest("[data-device-control]"));
-      else if (action === "delete-automation-cancel") this._closeAutomationDelete();
-      else if (action === "delete-automation-confirm") this._confirmAutomationDelete();
-      else if (action === "delete") this._openNotificationDelete(target.closest("[data-notification]"));
-      else if (action === "delete-notification-cancel") this._closeNotificationDelete();
-      else if (action === "delete-notification-confirm") this._confirmNotificationDelete();
+      else if (action === "save")
+        this._save(target.closest("[data-notification]"));
+      else if (action === "delete-automation")
+        this._openAutomationDelete(target.closest("[data-device-control]"));
+      else if (action === "delete-automation-cancel")
+        this._closeAutomationDelete();
+      else if (action === "delete-automation-confirm")
+        this._confirmAutomationDelete();
+      else if (action === "delete")
+        this._openNotificationDelete(target.closest("[data-notification]"));
+      else if (action === "delete-notification-cancel")
+        this._closeNotificationDelete();
+      else if (action === "delete-notification-confirm")
+        this._confirmNotificationDelete();
     }
 
     _toggleEnabled(control) {
@@ -916,7 +1175,10 @@
       }
       const section = control.closest?.("[data-notification]");
       if (!section) return;
-      const key = this._key(Number(section.dataset.equipmentId), section.dataset.notification);
+      const key = this._key(
+        Number(section.dataset.equipmentId),
+        section.dataset.notification,
+      );
       const draft = this._drafts.get(key);
       if (this._busy.has(key) || !draft) return;
       draft.enabled = !draft.enabled;
@@ -928,10 +1190,21 @@
     }
 
     _minuteUnit(value) {
-      const language = (this._hass?.locale?.language || this._hass?.language || 'en-US').replace(/_/g, '-');
+      const language = (
+        this._hass?.locale?.language ||
+        this._hass?.language ||
+        "en-US"
+      ).replace(/_/g, "-");
       const minutes = Number.isFinite(Number(value)) ? Number(value) : 0;
-      return new Intl.NumberFormat(language, {style:'unit',unit:'minute',unitDisplay:'long'})
-        .formatToParts(minutes).find(part => part.type === 'unit')?.value || '';
+      return (
+        new Intl.NumberFormat(language, {
+          style: "unit",
+          unit: "minute",
+          unitDisplay: "long",
+        })
+          .formatToParts(minutes)
+          .find((part) => part.type === "unit")?.value || ""
+      );
     }
 
     _notification(equipment, type, admin) {
@@ -941,16 +1214,15 @@
       const controlsDisabled = !admin || busy ? " disabled" : "";
       const configured = draft.configured;
       const unchanged = configured && !this._isDirty(key);
-      const saveDisabled = !admin || busy || unchanged
-        ? " disabled"
-        : "";
+      const saveDisabled = !admin || busy || unchanged ? " disabled" : "";
       const saveHidden = unchanged ? " hidden" : "";
       const statusControl = configured
         ? this._enabledToggle(draft.enabled, "enabled", !admin || busy)
         : `<span class="status">${esc(this._t("notification.not_configured"))}</span>`;
-      const deleteControl = configured && admin
-        ? `<button type="button" class="status status-action danger" data-action="delete"${controlsDisabled}>${esc(this._t("action.delete"))}</button>`
-        : "";
+      const deleteControl =
+        configured && admin
+          ? `<button type="button" class="status status-action danger" data-action="delete"${controlsDisabled}>${esc(this._t("action.delete"))}</button>`
+          : "";
       return `<section class="notification" data-notification="${type}" data-equipment-id="${equipment.equipment_id}">
         <div class="notification-heading">
           <div class="notification-icon ${type}"><ha-icon icon="${type === "under" ? "mdi:trending-down" : "mdi:trending-up"}"></ha-icon></div>
@@ -966,33 +1238,42 @@
             <span class="number-field"><input data-field="period_mins" type="number" min="0" step="1" required value="${draft.period_mins}"${controlsDisabled}>
               <span data-unit="minute">${esc(this._minuteUnit(draft.period_mins))}</span></span></label>
         </div>
-        ${admin ? `<div class="notification-footer"${saveHidden}>
+        ${
+          admin
+            ? `<div class="notification-footer"${saveHidden}>
           <div class="actions">
             <ha-button data-action="save"${saveDisabled}>${busy ? `<ha-circular-progress active size="small"></ha-circular-progress>` : esc(this._t(configured ? "action.save" : "action.create"))}</ha-button>
           </div>
-        </div>` : ""}
+        </div>`
+            : ""
+        }
       </section>`;
     }
 
     _equipmentCard(equipment, admin) {
-      const detail = [equipment.device_type, equipment.family].filter(Boolean).join(" · ");
+      const detail = [equipment.device_type, equipment.family]
+        .filter(Boolean)
+        .join(" · ");
       return `<article class="equipment-card">
         <header class="equipment-heading">
           <div class="equipment-icon"><ha-icon icon="mdi:power-plug"></ha-icon></div>
-          <div><h2>${esc(this._itemName("equipment",equipment))}</h2>
+          <div><h2>${esc(this._itemName("equipment", equipment))}</h2>
             <p>${esc(detail)}</p></div>
           <span class="monitoring">${esc(this._t(equipment.monitored ? "equipment.monitored" : "equipment.not_monitored"))}</span>
         </header>
         <div class="notification-grid">
-          ${TYPES.map(type => this._notification(equipment, type, admin)).join("")}
+          ${TYPES.map((type) => this._notification(equipment, type, admin)).join("")}
         </div>
       </article>`;
     }
 
     _automationText(value) {
       if (value === null || value === undefined) return "";
-      if (typeof value === "object") return Object.values(value)
-        .map(item => this._automationText(item)).filter(Boolean).join(" ");
+      if (typeof value === "object")
+        return Object.values(value)
+          .map((item) => this._automationText(item))
+          .filter(Boolean)
+          .join(" ");
       return String(value)
         .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
         .replace(/[_-]+/g, " ")
@@ -1010,14 +1291,23 @@
     }
 
     _automationTarget(item) {
-      return item?.TargetName
-        || [this._automationText(item?.Domain), item?.Id].filter(value => value !== undefined && value !== "").join(" ");
+      return (
+        item?.TargetName ||
+        [this._automationText(item?.Domain), item?.Id]
+          .filter((value) => value !== undefined && value !== "")
+          .join(" ")
+      );
     }
 
     _automationFallback(item) {
       return Object.entries(item || {})
-        .filter(([key]) => !["Domain", "Id", "TargetName", "CompareTo"].includes(key))
-        .map(([key, value]) => `${this._automationText(key)} ${this._automationText(value)}`)
+        .filter(
+          ([key]) => !["Domain", "Id", "TargetName", "CompareTo"].includes(key),
+        )
+        .map(
+          ([key, value]) =>
+            `${this._automationText(key)} ${this._automationText(value)}`,
+        )
         .join(", ");
     }
 
@@ -1027,13 +1317,20 @@
       const minutes = duration % 100;
       // Wiser stores waits as HHMM, not elapsed minutes or seconds.
       const totalMinutes = hours * 60 + minutes;
-      const display = {entity_id:"sensor.wiser_automation_wait",state:String(totalMinutes),
-        attributes:{device_class:"duration",unit_of_measurement:"min"}};
-      const formatted = this._hass?.formatEntityState?.(display)
-        || new Intl.NumberFormat(languageFor(this._hass), {
-          style:"unit",unit:"minute",unitDisplay:"short",maximumFractionDigits:0,
+      const display = {
+        entity_id: "sensor.wiser_automation_wait",
+        state: String(totalMinutes),
+        attributes: { device_class: "duration", unit_of_measurement: "min" },
+      };
+      const formatted =
+        this._hass?.formatEntityState?.(display) ||
+        new Intl.NumberFormat(languageFor(this._hass), {
+          style: "unit",
+          unit: "minute",
+          unitDisplay: "short",
+          maximumFractionDigits: 0,
         }).format(totalMinutes);
-      return this._t("automation.wait", {duration:formatted});
+      return this._t("automation.wait", { duration: formatted });
     }
 
     _automationDetailItem(item, type) {
@@ -1041,21 +1338,25 @@
         return this._automationWait(item.Wait);
       }
       const target = this._automationTarget(item);
-      if (type === "trigger" && item?.Get === "TargetState" && item?.Comparator === "Equals") {
+      if (
+        type === "trigger" &&
+        item?.Get === "TargetState" &&
+        item?.Comparator === "Equals"
+      ) {
         return this._t("automation.trigger_state", {
           target,
-          value:this._automationState(item.CompareTo),
+          value: this._automationState(item.CompareTo),
         });
       }
       if (type === "action" && item?.Action === "RequestOutput") {
         return this._t("automation.action_output", {
           target,
-          value:this._automationState(item.Value),
+          value: this._automationState(item.Value),
         });
       }
       return this._t("automation.detail_generic", {
         target,
-        description:this._automationFallback(item),
+        description: this._automationFallback(item),
       });
     }
 
@@ -1064,11 +1365,17 @@
       const triggers = Array.isArray(details?.triggers) ? details.triggers : [];
       const actions = Array.isArray(details?.actions) ? details.actions : [];
       if (!triggers.length && !actions.length) return "";
-      const triggerTitle = this._t(details?.trigger_mode === "Any"
-        ? "automation.when_any"
-        : "automation.when_all");
-      const list = (items, type) => items.map(item =>
-        `<li>${esc(this._automationDetailItem(item, type))}</li>`).join("");
+      const triggerTitle = this._t(
+        details?.trigger_mode === "Any"
+          ? "automation.when_any"
+          : "automation.when_all",
+      );
+      const list = (items, type) =>
+        items
+          .map(
+            (item) => `<li>${esc(this._automationDetailItem(item, type))}</li>`,
+          )
+          .join("");
       return `<section class="automation-summary">
         <div><h3>${esc(triggerTitle)}</h3><ul>${list(triggers, "trigger")}</ul></div>
         <ha-icon icon="mdi:arrow-right"></ha-icon>
@@ -1082,7 +1389,10 @@
       const label = nativeText(this._hass, key);
       // HA 2026.7 supplies the singular label; the automation ID stays an identifier.
       return [label && label !== key ? label : "", automation.automation_id]
-        .filter(value => value !== undefined && value !== null && value !== "").join(" ");
+        .filter(
+          (value) => value !== undefined && value !== null && value !== "",
+        )
+        .join(" ");
     }
 
     _deviceCard(device, category, admin) {
@@ -1090,30 +1400,45 @@
       const sourceEnabled = device.enabled;
       const key = `${category}:${deviceId}`;
       const draft = this._deviceDrafts.get(key) || {
-        enabled:Boolean(sourceEnabled),
+        enabled: Boolean(sourceEnabled),
         ...(category === "automations"
-          ? {notification_enabled:Boolean(device.notification_enabled)}
+          ? { notification_enabled: Boolean(device.notification_enabled) }
           : {}),
       };
       const busy = this._busy.has(key);
-      const icon = category === "smoke_alarms"
-        ? "mdi:smoke-detector"
-        : category === "automations" ? "mdi:robot" : "mdi:door";
-      const detail = category === "smoke_alarms"
-        ? device.device_type
-        : category === "automations"
-          ? this._t("automation.description")
-          : [device.sensor_type, device.device_type].filter(Boolean).join(" · ");
-      const fallbackName = this._itemName(category,device);
-      const deleteAction = admin && category === "automations" && device.deletable
-        ? `<button type="button" class="status status-action danger" data-action="delete-automation"${busy ? " disabled" : ""}>${esc(this._t("action.delete"))}</button>`
-        : "";
-      const enabledToggleDisabled = !admin || busy || (category === "automations" && !device.writable);
-      const enabledToggle = this._enabledToggle(draft.enabled, "enabled", enabledToggleDisabled);
-      const headingActions = category === "automations"
-        ? `<div class="heading-actions">${enabledToggle}${deleteAction}</div>`
-        : `<div class="heading-actions">${enabledToggle}</div>`;
-      const controls = category === "automations" ? `${this._automationDetailsMarkup(device)}<div class="automation-controls">
+      const icon =
+        category === "smoke_alarms"
+          ? "mdi:smoke-detector"
+          : category === "automations"
+            ? "mdi:robot"
+            : "mdi:door";
+      const detail =
+        category === "smoke_alarms"
+          ? device.device_type
+          : category === "automations"
+            ? this._t("automation.description")
+            : [device.sensor_type, device.device_type]
+                .filter(Boolean)
+                .join(" · ");
+      const fallbackName = this._itemName(category, device);
+      const deleteAction =
+        admin && category === "automations" && device.deletable
+          ? `<button type="button" class="status status-action danger" data-action="delete-automation"${busy ? " disabled" : ""}>${esc(this._t("action.delete"))}</button>`
+          : "";
+      const enabledToggleDisabled =
+        !admin || busy || (category === "automations" && !device.writable);
+      const enabledToggle = this._enabledToggle(
+        draft.enabled,
+        "enabled",
+        enabledToggleDisabled,
+      );
+      const headingActions =
+        category === "automations"
+          ? `<div class="heading-actions">${enabledToggle}${deleteAction}</div>`
+          : `<div class="heading-actions">${enabledToggle}</div>`;
+      const controls =
+        category === "automations"
+          ? `${this._automationDetailsMarkup(device)}<div class="automation-controls">
           <div class="device-setting">
             <div><h3>${esc(this._t("automation.notification_title"))}</h3>
               <p>${esc(this._t("automation.notification_description"))}</p></div>
@@ -1121,7 +1446,8 @@
               ${this._enabledToggle(draft.notification_enabled, "notification_enabled", !admin || busy || !device.notification_writable)}
             </div>
           </div>
-        </div>` : `
+        </div>`
+          : `
           <div><h3>${esc(this._t("notification.enabled"))}</h3>
             <p>${esc(this._t("device.notification_description"))}</p></div>`;
       return `<article class="device-card" data-device-control data-category="${category}" data-device-id="${deviceId}">
@@ -1152,33 +1478,44 @@
     _categoryContent(category, admin) {
       if (category === "equipment") {
         return this._categoryItems(category)
-          .map(item => this._equipmentCard(item, admin)).join("");
+          .map((item) => this._equipmentCard(item, admin))
+          .join("");
       }
       if (category === "automations") {
         return this._categoryItems(category)
-          .map(item => item.writable || item.notification_writable || item.deletable
-            ? this._deviceCard(item, category, admin)
-            : this._automationCard(item))
+          .map((item) =>
+            item.writable || item.notification_writable || item.deletable
+              ? this._deviceCard(item, category, admin)
+              : this._automationCard(item),
+          )
           .join("");
       }
       return this._categoryItems(category)
-        .map(item => this._deviceCard(item, category, admin)).join("");
+        .map((item) => this._deviceCard(item, category, admin))
+        .join("");
     }
 
     _settingsOrderMarkup(category) {
       if (!this._settingsDraft) return "";
-      const items = category === "equipment"
-        ? compatibleEquipment(this._notifications.equipment)
-        : this._notifications[category] || [];
+      const items =
+        category === "equipment"
+          ? compatibleEquipment(this._notifications.equipment)
+          : this._notifications[category] || [];
       const ordered = orderedItems(
         category,
         items,
         this._settingsDraft.item_order[category],
       );
-      const rows = ordered.map(item => `<div class="order-item" data-category="${esc(category)}" data-item-id="${esc(itemId(category, item))}">
+      const rows = ordered
+        .map(
+          (
+            item,
+          ) => `<div class="order-item" data-category="${esc(category)}" data-item-id="${esc(itemId(category, item))}">
         <ha-icon class="order-drag-handle" icon="mdi:drag-vertical" draggable="true"></ha-icon>
         <span>${esc(this._itemName(category, item))}</span>
-      </div>`).join("");
+      </div>`,
+        )
+        .join("");
       return `<section class="order-section">
         <h3>${esc(this._t(`category.${category}`))}</h3>
         <div class="order-list" data-category="${esc(category)}">${rows}</div>
@@ -1191,9 +1528,11 @@
       const selectedCategory = categories.includes(this._settingsCategory)
         ? this._settingsCategory
         : categories[0];
-      const categoryTabs = categories.length ? `<nav class="settings-category-tabs" role="tablist">
-        ${categories.map(category => `<button type="button" class="settings-category-tab" data-action="settings-category" data-category="${esc(category)}" role="tab" aria-selected="${category === selectedCategory}">${esc(this._t(`category.${category}`))}</button>`).join("")}
-      </nav>` : "";
+      const categoryTabs = categories.length
+        ? `<nav class="settings-category-tabs" role="tablist">
+        ${categories.map((category) => `<button type="button" class="settings-category-tab" data-action="settings-category" data-category="${esc(category)}" role="tab" aria-selected="${category === selectedCategory}">${esc(this._t(`category.${category}`))}</button>`).join("")}
+      </nav>`
+        : "";
       const orderSection = selectedCategory
         ? this._settingsOrderMarkup(selectedCategory)
         : "";
@@ -1395,21 +1734,32 @@
       const admin = Boolean(this._hass?.user?.is_admin);
       const hubs = this._hubs;
       const canConfigure = admin && Boolean(this._config?.panel_id);
-      const tabs = hubs.length > 1 ? `<nav class="hub-tabs" role="tablist" aria-label="${esc(this._t("panel.hubs"))}">
-        ${hubs.map(hub => `<button class="hub-tab" data-action="hub" data-hub="${esc(hub)}" role="tab" aria-selected="${hub === this._hub}">${esc(hub)}</button>`).join("")}
-      </nav>` : `<div class="hub-tabs"></div>`;
+      const tabs =
+        hubs.length > 1
+          ? `<nav class="hub-tabs" role="tablist" aria-label="${esc(this._t("panel.hubs"))}">
+        ${hubs.map((hub) => `<button class="hub-tab" data-action="hub" data-hub="${esc(hub)}" role="tab" aria-selected="${hub === this._hub}">${esc(hub)}</button>`).join("")}
+      </nav>`
+          : `<div class="hub-tabs"></div>`;
       const headerClass = `app-header${hubs.length <= 1 ? " single-hub" : ""}${canConfigure ? " has-settings" : ""}`;
       const automationCategory = this._category === "automations";
-      const pageTitle = this._t(automationCategory ? "panel.automations_title" : "panel.title");
-      const pageSubtitle = this._t(automationCategory ? "panel.automations_subtitle" : "panel.subtitle");
+      const pageTitle = this._t(
+        automationCategory ? "panel.automations_title" : "panel.title",
+      );
+      const pageSubtitle = this._t(
+        automationCategory ? "panel.automations_subtitle" : "panel.subtitle",
+      );
       let content;
-      if (this._loading) content = `<p class="message" role="status">${esc(this._t("panel.loading"))}</p>`;
-      else if (this._error) content = `<div class="message error" role="alert">${esc(this._error)}<br><ha-button data-action="retry">${esc(this._t("panel.retry"))}</ha-button></div>`;
+      if (this._loading)
+        content = `<p class="message" role="status">${esc(this._t("panel.loading"))}</p>`;
+      else if (this._error)
+        content = `<div class="message error" role="alert">${esc(this._error)}<br><ha-button data-action="retry">${esc(this._t("panel.retry"))}</ha-button></div>`;
       else {
         const categories = localizedCategories(this._notifications, this._hass);
-        const categoryTabs = categories.length ? `<nav class="category-tabs" role="tablist">
-          ${categories.map(category => `<button class="category-tab" data-action="category" data-category="${category}" role="tab" aria-selected="${category === this._category}">${esc(this._t(`category.${category}`))}</button>`).join("")}
-        </nav>` : "";
+        const categoryTabs = categories.length
+          ? `<nav class="category-tabs" role="tablist">
+          ${categories.map((category) => `<button class="category-tab" data-action="category" data-category="${category}" role="tab" aria-selected="${category === this._category}">${esc(this._t(`category.${category}`))}</button>`).join("")}
+        </nav>`
+          : "";
         const categoryContent = this._categoryContent(this._category, admin);
         const columns = deviceColumns(this._hubSettings().columns);
         const mobileColumns = deviceColumns(
@@ -1446,30 +1796,59 @@
             <ha-button variant="danger" data-action="delete-notification-confirm">${esc(this._t("action.delete"))}</ha-button>
           </div>
         </ha-dialog>`;
-      const automationDeleteDialog = this.shadowRoot.querySelector?.("#automation-delete-dialog");
+      const automationDeleteDialog = this.shadowRoot.querySelector?.(
+        "#automation-delete-dialog",
+      );
       if (automationDeleteDialog) {
         const heading = this._t("automation.delete_title");
         automationDeleteDialog.setAttribute?.("aria-label", heading);
         automationDeleteDialog.setAttribute?.("header-title", heading);
         automationDeleteDialog.heading = heading;
-        if (!("headerTitle" in (customElements.get("ha-dialog")?.prototype || {}))) {
-          automationDeleteDialog.querySelector?.("#automation-delete-actions")?.removeAttribute("slot");
+        if (
+          !("headerTitle" in (customElements.get("ha-dialog")?.prototype || {}))
+        ) {
+          automationDeleteDialog
+            .querySelector?.("#automation-delete-actions")
+            ?.removeAttribute("slot");
         }
-        automationDeleteDialog.addEventListener?.("closed", () => this._closeAutomationDelete(), {once:true});
-        automationDeleteDialog.addEventListener?.("close-dialog", () => this._closeAutomationDelete(), {once:true});
-        if (Number.isInteger(this._automationDeleteId)) automationDeleteDialog.open = true;
+        automationDeleteDialog.addEventListener?.(
+          "closed",
+          () => this._closeAutomationDelete(),
+          { once: true },
+        );
+        automationDeleteDialog.addEventListener?.(
+          "close-dialog",
+          () => this._closeAutomationDelete(),
+          { once: true },
+        );
+        if (Number.isInteger(this._automationDeleteId))
+          automationDeleteDialog.open = true;
       }
-      const notificationDeleteDialog = this.shadowRoot.querySelector?.("#notification-delete-dialog");
+      const notificationDeleteDialog = this.shadowRoot.querySelector?.(
+        "#notification-delete-dialog",
+      );
       if (notificationDeleteDialog) {
         const heading = this._t("panel.delete_title");
         notificationDeleteDialog.setAttribute?.("aria-label", heading);
         notificationDeleteDialog.setAttribute?.("header-title", heading);
         notificationDeleteDialog.heading = heading;
-        if (!("headerTitle" in (customElements.get("ha-dialog")?.prototype || {}))) {
-          notificationDeleteDialog.querySelector?.("#notification-delete-actions")?.removeAttribute("slot");
+        if (
+          !("headerTitle" in (customElements.get("ha-dialog")?.prototype || {}))
+        ) {
+          notificationDeleteDialog
+            .querySelector?.("#notification-delete-actions")
+            ?.removeAttribute("slot");
         }
-        notificationDeleteDialog.addEventListener?.("closed", () => this._closeNotificationDelete(), {once:true});
-        notificationDeleteDialog.addEventListener?.("close-dialog", () => this._closeNotificationDelete(), {once:true});
+        notificationDeleteDialog.addEventListener?.(
+          "closed",
+          () => this._closeNotificationDelete(),
+          { once: true },
+        );
+        notificationDeleteDialog.addEventListener?.(
+          "close-dialog",
+          () => this._closeNotificationDelete(),
+          { once: true },
+        );
         if (this._notificationDelete) notificationDeleteDialog.open = true;
       }
       if (this._settingsOpen) {
@@ -1479,34 +1858,53 @@
           dialog.setAttribute?.("aria-label", heading);
           dialog.setAttribute?.("header-title", heading);
           dialog.heading = heading;
-          if (!("headerTitle" in (customElements.get("ha-dialog")?.prototype || {}))) {
-            dialog.querySelector?.("#settings-actions")?.removeAttribute("slot");
+          if (
+            !(
+              "headerTitle" in
+              (customElements.get("ha-dialog")?.prototype || {})
+            )
+          ) {
+            dialog
+              .querySelector?.("#settings-actions")
+              ?.removeAttribute("slot");
           }
-          dialog.addEventListener?.("closed", () => this._closeSettings(), {once:true});
-          dialog.addEventListener?.("close-dialog", () => this._closeSettings(), {once:true});
+          dialog.addEventListener?.("closed", () => this._closeSettings(), {
+            once: true,
+          });
+          dialog.addEventListener?.(
+            "close-dialog",
+            () => this._closeSettings(),
+            { once: true },
+          );
           const columnForm = dialog.querySelector?.(".column-setting");
           if (columnForm) {
             const mobile = Boolean(this._mobileMedia?.matches);
             const columnKey = mobile ? "mobile_device_columns" : "columns";
             columnForm.hass = this._hass;
-            columnForm.computeLabel = schema => schema.label;
-            columnForm.schema = [{
-              name:columnKey,
-              label:this._t(mobile
-                ? "panel.devices_per_row_mobile"
-                : "panel.devices_per_row_desktop"),
-              selector:{number:{min:1, max:4, step:1, mode:"box"}},
-            }];
-            columnForm.data = {[columnKey]:this._settingsDraft[columnKey]};
-            columnForm.addEventListener?.("value-changed", event => {
+            columnForm.computeLabel = (schema) => schema.label;
+            columnForm.schema = [
+              {
+                name: columnKey,
+                label: this._t(
+                  mobile
+                    ? "panel.devices_per_row_mobile"
+                    : "panel.devices_per_row_desktop",
+                ),
+                selector: { number: { min: 1, max: 4, step: 1, mode: "box" } },
+              },
+            ];
+            columnForm.data = { [columnKey]: this._settingsDraft[columnKey] };
+            columnForm.addEventListener?.("value-changed", (event) => {
               event.stopPropagation();
               const activeMobile = Boolean(this._mobileMedia?.matches);
-              const activeKey = activeMobile ? "mobile_device_columns" : "columns";
+              const activeKey = activeMobile
+                ? "mobile_device_columns"
+                : "columns";
               this._settingsDraft[activeKey] = deviceColumns(
                 event.detail?.value?.[activeKey],
                 activeMobile ? 1 : 2,
               );
-              columnForm.data = {[activeKey]:this._settingsDraft[activeKey]};
+              columnForm.data = { [activeKey]: this._settingsDraft[activeKey] };
             });
           }
           dialog.open = true;
@@ -1529,5 +1927,9 @@
   if (!customElements.get("wiser-notifications-panel")) {
     customElements.define("wiser-notifications-panel", WiserNotificationsPanel);
   }
-  console.info(`%c WISER-NOTIFICATIONS-PANEL %c ${VERSION} `, "color:#000;background:#3dcd58;font-weight:bold;padding:2px 6px;border-radius:4px 0 0 4px;", "color:#3dcd58;background:#000;font-weight:bold;padding:2px 6px;border-radius:0 4px 4px 0;");
+  console.info(
+    `%c WISER-NOTIFICATIONS-PANEL %c ${VERSION} `,
+    "color:#000;background:#3dcd58;font-weight:bold;padding:2px 6px;border-radius:4px 0 0 4px;",
+    "color:#3dcd58;background:#000;font-weight:bold;padding:2px 6px;border-radius:0 4px 4px 0;",
+  );
 })();
