@@ -16,7 +16,7 @@ execFileSync(
   process.execPath,
   [
     fileURLToPath(new URL("node_modules/prettier/bin/prettier.cjs", root)),
-    checkFormatting ? "--check" : "--write",
+    ...(checkFormatting ? ["--check"] : ["--write", "--list-different"]),
     ".",
   ],
   { cwd: fileURLToPath(root), stdio: "inherit" },
